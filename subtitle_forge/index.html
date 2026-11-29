@@ -1,0 +1,679 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUBTITLE//FORGE</title>
+<style>
+:root {
+  --bg:#090c12;
+  --panel:#131a26;
+  --border:#293548;
+  --text:#edf2fa;
+  --muted:#8997aa;
+  --green:#70e6ad;
+  --blue:#8db4ff;
+  --red:#ff7d88;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;
+}
+header {
+  padding:21px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--border);
+}
+.logo { font-weight:900; letter-spacing:2px; }
+.logo span { color:var(--green); }
+header small { color:var(--muted); font-size:11px; }
+main { max-width:1200px; margin:auto; padding:35px 22px; }
+.eyebrow {
+  color:var(--green);
+  font-size:11px;
+  letter-spacing:3px;
+  font-weight:bold;
+}
+h1 { font-size:clamp(30px,5vw,46px); margin:12px 0; }
+.intro { color:var(--muted); line-height:1.6; }
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:18px;
+  margin-top:20px;
+}
+.panel-title {
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:15px;
+}
+button {
+  background:#1c2737;
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:10px 14px;
+  cursor:pointer;
+  font-weight:600;
+}
+button:hover { border-color:var(--green); }
+button:disabled { opacity:.4; cursor:not-allowed; }
+.primary {
+  background:var(--green);
+  color:#07150e;
+  border-color:var(--green);
+}
+.danger { color:var(--red); }
+.toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  align-items:center;
+}
+input,textarea {
+  background:#0a101a;
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:7px;
+  padding:10px;
+  outline:none;
+  font:13px inherit;
+}
+input:focus,textarea:focus { border-color:var(--green); }
+input[type=file] { display:none; }
+.file-label {
+  display:inline-block;
+  background:#1c2737;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:10px 14px;
+  cursor:pointer;
+  font-size:12px;
+}
+.video-layout {
+  display:grid;
+  grid-template-columns:1.5fr 1fr;
+  gap:18px;
+}
+video {
+  display:block;
+  width:100%;
+  max-height:420px;
+  background:#05070b;
+  border-radius:9px;
+}
+.video-placeholder {
+  height:250px;
+  display:grid;
+  place-items:center;
+  background:#090e17;
+  border:1px dashed var(--border);
+  border-radius:9px;
+  color:var(--muted);
+  text-align:center;
+  padding:20px;
+}
+.video-placeholder[hidden] { display:none; }
+.preview-subtitle {
+  margin-top:12px;
+  min-height:55px;
+  background:#090e17;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px;
+  text-align:center;
+  color:white;
+  font-weight:600;
+  line-height:1.5;
+}
+.info {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.6;
+  margin-top:10px;
+}
+.side-controls {
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+}
+.field label {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:7px;
+}
+.field input { width:100%; }
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:17px;
+}
+.stat {
+  background:#0a101a;
+  border:1px solid var(--border);
+  padding:14px;
+  border-radius:9px;
+}
+.stat strong { display:block; font-size:23px; }
+.stat small { color:var(--muted); font-size:10px; }
+.green { color:var(--green); }
+.blue { color:var(--blue); }
+.cue-list {
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+}
+.cue {
+  background:#0a101a;
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:14px;
+}
+.cue.active { border-color:var(--green); }
+.cue-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+}
+.cue-number { color:var(--green); font-weight:bold; font-size:12px; }
+.cue-actions { display:flex; gap:6px; }
+.cue-actions button { padding:6px 9px; font-size:11px; }
+.cue-fields {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.cue-fields label {
+  color:var(--muted);
+  display:block;
+  font-size:10px;
+  margin-bottom:6px;
+}
+.cue-fields input { width:100%; }
+.cue textarea {
+  width:100%;
+  min-height:65px;
+  margin-top:12px;
+  resize:vertical;
+  line-height:1.5;
+}
+.empty {
+  text-align:center;
+  padding:35px 15px;
+  color:var(--muted);
+  font-size:12px;
+  border:1px dashed var(--border);
+  border-radius:9px;
+}
+.status {
+  margin-top:13px;
+  font-size:12px;
+  color:var(--muted);
+  min-height:18px;
+}
+footer {
+  text-align:center;
+  color:var(--muted);
+  font-size:11px;
+  padding:30px;
+}
+@media(max-width:750px) {
+  .video-layout { grid-template-columns:1fr; }
+  main { padding:25px 14px; }
+}
+@media(max-width:480px) {
+  .cue-fields { grid-template-columns:1fr; }
+  .stats { grid-template-columns:1fr 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SUBTITLE<span>//</span>FORGE</div>
+  <small>CREATOR WORKBENCH · 001</small>
+</header>
+
+<main>
+  <div class="eyebrow">SUBTITLE EDITING STUDIO</div>
+  <h1>Give every word its moment.</h1>
+  <p class="intro">
+    Create, synchronize and export subtitles.
+    Your video and subtitle files stay on your device.
+  </p>
+
+  <section class="panel">
+    <div class="panel-title">01 / IMPORT YOUR FILES</div>
+    <div class="toolbar">
+      <label class="file-label" for="videoFile">＋ Load video</label>
+      <input type="file" id="videoFile" accept="video/*">
+
+      <label class="file-label" for="srtFile">＋ Import SRT</label>
+      <input type="file" id="srtFile" accept=".srt,text/plain">
+
+      <button id="sample">Load sample subtitles</button>
+    </div>
+    <div class="status" id="fileStatus">No files loaded yet.</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">02 / VIDEO PREVIEW</div>
+
+    <div class="video-layout">
+      <div>
+        <div class="video-placeholder" id="videoPlaceholder">
+          Select a video file to preview it here.
+        </div>
+        <video id="video" controls hidden></video>
+        <div class="preview-subtitle" id="subtitlePreview">
+          Subtitle preview will appear here.
+        </div>
+        <p class="info">
+          Play the video to preview subtitles at their assigned timestamps.
+        </p>
+      </div>
+
+      <div class="side-controls">
+        <div class="field">
+          <label>CURRENT VIDEO TIME</label>
+          <input id="currentTime" value="00:00:00,000" readonly>
+        </div>
+        <div class="field">
+          <label>NEW SUBTITLE DURATION (SECONDS)</label>
+          <input type="number" id="duration" min="0.1" max="60" step="0.5" value="3">
+        </div>
+        <button class="primary" id="addCue">＋ Add at current time</button>
+        <button id="jumpStart">Jump to beginning</button>
+        <p class="info">
+          Adding a subtitle while the video is paused uses its current position.
+          Without a video, new subtitles start at zero.
+        </p>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <strong class="green" id="cueCount">0</strong>
+        <small>SUBTITLES</small>
+      </div>
+      <div class="stat">
+        <strong class="blue" id="totalDuration">00:00</strong>
+        <small>LAST END TIME</small>
+      </div>
+      <div class="stat">
+        <strong id="videoDuration">—</strong>
+        <small>VIDEO LENGTH</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">03 / SUBTITLE EDITOR</div>
+    <div class="toolbar" style="margin-bottom:15px">
+      <button class="primary" id="export">Export .SRT ↓</button>
+      <button id="sort">Sort by start time</button>
+      <button id="clearCues" class="danger">Delete all subtitles</button>
+    </div>
+    <div class="cue-list" id="cueList">
+      <div class="empty">
+        No subtitles yet.<br>
+        Import an SRT file or add your first subtitle.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>SUBTITLE//FORGE · LOCAL VIDEO · LOCAL SUBTITLES</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let cues = [];
+let videoURL = null;
+let cueId = 0;
+
+function timeToSeconds(time) {
+  const match = time.trim().match(
+    /^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})$/
+  );
+
+  if (!match) return NaN;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  const milliseconds = Number(match[4].padEnd(3, "0"));
+
+  if (minutes > 59 || seconds > 59) return NaN;
+
+  return hours * 3600 + minutes * 60 +
+    seconds + milliseconds / 1000;
+}
+
+function secondsToTime(seconds) {
+  seconds = Math.max(0, seconds || 0);
+
+  const totalMs = Math.round(seconds * 1000);
+  const hours = Math.floor(totalMs / 3600000);
+  const minutes = Math.floor((totalMs % 3600000) / 60000);
+  const secs = Math.floor((totalMs % 60000) / 1000);
+  const ms = totalMs % 1000;
+
+  return [
+    String(hours).padStart(2,"0"),
+    String(minutes).padStart(2,"0"),
+    String(secs).padStart(2,"0")
+  ].join(":") + "," + String(ms).padStart(3,"0");
+}
+
+function showStatus(message) {
+  $("fileStatus").textContent = message;
+}
+
+function renderCues() {
+  $("cueCount").textContent = cues.length;
+
+  const lastEnd = cues.length
+    ? Math.max(...cues.map(c => c.end))
+    : 0;
+
+  $("totalDuration").textContent =
+    secondsToTime(lastEnd).slice(0,8);
+
+  const list = $("cueList");
+  list.innerHTML = "";
+
+  if (!cues.length) {
+    list.innerHTML =
+      '<div class="empty">No subtitles yet. Import an SRT or add your first subtitle.</div>';
+    return;
+  }
+
+  cues.forEach((cue, index) => {
+    const card = document.createElement("div");
+    card.className = "cue";
+    card.dataset.id = cue.id;
+
+    card.innerHTML = `
+      <div class="cue-top">
+        <span class="cue-number">SUBTITLE #${index + 1}</span>
+        <div class="cue-actions">
+          <button data-action="jump">▶ Preview</button>
+          <button data-action="delete" class="danger">✕ Delete</button>
+        </div>
+      </div>
+      <div class="cue-fields">
+        <div>
+          <label>START TIME</label>
+          <input data-field="start" value="${secondsToTime(cue.start)}">
+        </div>
+        <div>
+          <label>END TIME</label>
+          <input data-field="end" value="${secondsToTime(cue.end)}">
+        </div>
+      </div>
+      <textarea data-field="text" placeholder="Write subtitle text..."></textarea>
+    `;
+
+    card.querySelector("textarea").value = cue.text;
+
+    card.addEventListener("click", event => {
+      const action = event.target.dataset.action;
+
+      if (action === "jump") {
+        if ($("video").src) {
+          $("video").currentTime = cue.start;
+          $("video").pause();
+        }
+      }
+
+      if (action === "delete") {
+        cues = cues.filter(item => item.id !== cue.id);
+        renderCues();
+        showStatus("Subtitle deleted.");
+      }
+    });
+
+    card.addEventListener("change", event => {
+      const field = event.target.dataset.field;
+      if (!field) return;
+
+      const current = cues.find(item => item.id === cue.id);
+      if (!current) return;
+
+      if (field === "text") {
+        current.text = event.target.value;
+      } else {
+        const value = timeToSeconds(event.target.value);
+
+        if (!Number.isFinite(value)) {
+          alert("Use HH:MM:SS,mmm format. Example: 00:00:05,500");
+          event.target.value = secondsToTime(current[field]);
+          return;
+        }
+
+        current[field] = value;
+
+        if (current.end <= current.start) {
+          alert("End time must be later than start time.");
+          current[field] = field === "start"
+            ? Math.max(0, current.end - 0.5)
+            : current.start + 0.5;
+          event.target.value = secondsToTime(current[field]);
+        }
+      }
+      updatePreview();
+    });
+
+    list.appendChild(card);
+  });
+
+  updatePreview();
+}
+
+function updatePreview() {
+  const now = $("video").currentTime || 0;
+
+  const active = cues.find(cue =>
+    now >= cue.start && now < cue.end
+  );
+
+  $("subtitlePreview").textContent =
+    active ? active.text : "No subtitle at this moment.";
+
+  document.querySelectorAll(".cue").forEach(card => {
+    const cue = cues.find(item =>
+      String(item.id) === card.dataset.id
+    );
+
+    card.classList.toggle(
+      "active",
+      Boolean(cue && now >= cue.start && now < cue.end)
+    );
+  });
+}
+
+function addCue(start, text = "Enter your subtitle here...") {
+  const duration = Number($("duration").value);
+
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 60) {
+    alert("Choose a duration between 0.1 and 60 seconds.");
+    return;
+  }
+
+  cues.push({
+    id: ++cueId,
+    start: Math.max(0, start),
+    end: Math.max(0, start) + duration,
+    text
+  });
+
+  renderCues();
+  showStatus("New subtitle added.");
+}
+
+$("videoFile").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (videoURL) URL.revokeObjectURL(videoURL);
+
+  videoURL = URL.createObjectURL(file);
+  $("video").src = videoURL;
+  $("video").hidden = false;
+  $("videoPlaceholder").hidden = true;
+
+  showStatus("Video loaded: " + file.name);
+});
+
+$("video").addEventListener("loadedmetadata", () => {
+  $("videoDuration").textContent =
+    secondsToTime($("video").duration).slice(0,8);
+});
+
+$("video").addEventListener("timeupdate", () => {
+  $("currentTime").value =
+    secondsToTime($("video").currentTime);
+  updatePreview();
+});
+
+$("addCue").addEventListener("click", () => {
+  addCue($("video").currentTime || 0);
+});
+
+$("jumpStart").addEventListener("click", () => {
+  $("video").currentTime = 0;
+  $("video").pause();
+});
+
+$("sample").addEventListener("click", () => {
+  cues = [
+    {id:++cueId,start:0,end:3,text:"Welcome to SUBTITLE//FORGE."},
+    {id:++cueId,start:3,end:6,text:"Create your subtitles with precision."},
+    {id:++cueId,start:6,end:9,text:"Edit every timestamp."},
+    {id:++cueId,start:9,end:12,text:"Export your finished SRT file."}
+  ];
+
+  renderCues();
+  showStatus("Sample subtitles loaded.");
+});
+
+$("srtFile").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const blocks = text.trim().replace(/\r/g, "").split(/\n\s*\n/);
+    const parsed = [];
+
+    for (const block of blocks) {
+      const lines = block.split("\n");
+      const timeIndex = lines.findIndex(line =>
+        line.includes("-->")
+      );
+
+      if (timeIndex === -1) continue;
+
+      const times = lines[timeIndex].split("-->");
+
+      if (times.length !== 2) continue;
+
+      const start = timeToSeconds(times[0]);
+      const end = timeToSeconds(times[1]);
+
+      if (!Number.isFinite(start) ||
+          !Number.isFinite(end) || end <= start) continue;
+
+      const subtitleText = lines.slice(timeIndex + 1).join("\n");
+
+      parsed.push({
+        id:++cueId,
+        start,
+        end,
+        text:subtitleText
+      });
+    }
+
+    if (!parsed.length) {
+      alert("No valid subtitle entries found in this SRT file.");
+      return;
+    }
+
+    cues = parsed;
+    renderCues();
+    showStatus(`Imported ${cues.length} subtitles from ${file.name}.`);
+  } catch {
+    alert("Could not read this subtitle file.");
+  }
+
+  event.target.value = "";
+});
+
+$("sort").addEventListener("click", () => {
+  cues.sort((a,b) => a.start - b.start);
+  renderCues();
+  showStatus("Subtitles sorted by start time.");
+});
+
+$("clearCues").addEventListener("click", () => {
+  if (!confirm("Delete all subtitles?")) return;
+  cues = [];
+  renderCues();
+  showStatus("All subtitles deleted.");
+});
+
+$("export").addEventListener("click", () => {
+  if (!cues.length) {
+    alert("Add or import subtitles first.");
+    return;
+  }
+
+  const sorted = [...cues].sort((a,b) => a.start - b.start);
+
+  for (const cue of sorted) {
+    if (!Number.isFinite(cue.start) ||
+        !Number.isFinite(cue.end) ||
+        cue.start < 0 || cue.end <= cue.start) {
+      alert("One or more subtitle timestamps are invalid.");
+      return;
+    }
+  }
+
+  const srt = sorted.map((cue,index) =>
+    `${index+1}\n${secondsToTime(cue.start)} --> ${secondsToTime(cue.end)}\n${cue.text}`
+  ).join("\n\n") + "\n";
+
+  const blob = new Blob([srt], {
+    type:"text/plain;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "subtitles.srt";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatus("SRT file exported successfully.");
+});
+
+window.addEventListener("beforeunload", () => {
+  if (videoURL) URL.revokeObjectURL(videoURL);
+});
+
+renderCues();
+</script>
+</body>
+</html>
