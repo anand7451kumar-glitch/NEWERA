@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VCARD // STUDIO</title>
+<style>
+:root{
+  --bg:#0b1018;--panel:#131d29;--field:#1b2938;
+  --line:#2b3b4d;--text:#edf3fa;--muted:#91a0b2;
+  --accent:#71dfb5;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  padding:22px 6%;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-weight:850;letter-spacing:3px;font-size:17px}
+.logo span{color:var(--accent)}
+header small{color:var(--muted);font-size:10px}
+main{max-width:1100px;margin:38px auto;padding:0 20px}
+.eyebrow{color:var(--accent);letter-spacing:2px;font-size:11px}
+h1{font-size:34px;margin:10px 0}
+.subtitle{color:var(--muted);line-height:1.6}
+.layout{
+  display:grid;grid-template-columns:1.1fr .9fr;
+  gap:20px;margin-top:28px;align-items:start;
+}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;padding:22px;
+}
+.panel h2{font-size:13px;letter-spacing:1px;margin:0 0 20px}
+.field{margin-bottom:15px}
+label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+input,textarea{
+  width:100%;padding:12px;background:var(--field);
+  border:1px solid var(--line);border-radius:7px;
+  color:var(--text);font:inherit;font-size:13px;outline:none;
+}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:75px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{
+  padding:11px 15px;border:1px solid var(--line);
+  background:var(--field);color:var(--text);
+  border-radius:7px;font-size:12px;font-weight:650;
+  cursor:pointer;
+}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#081910;border-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.preview{
+  background:linear-gradient(145deg,#1a3340,#111c29);
+  border:1px solid #34505b;border-radius:13px;
+  padding:25px;min-height:280px;
+}
+.avatar{
+  width:58px;height:58px;border-radius:50%;
+  background:var(--accent);color:#092017;
+  display:grid;place-items:center;font-size:21px;
+  font-weight:800;margin-bottom:20px;
+}
+.preview h3{font-size:24px;margin:0 0 6px;overflow-wrap:anywhere}
+.role{font-size:12px;color:var(--accent);margin-bottom:5px}
+.company{font-size:13px;color:var(--muted)}
+.contact-line{
+  border-top:1px solid #344655;padding-top:13px;
+  margin-top:16px;font-size:12px;overflow-wrap:anywhere;
+}
+.contact-line div{margin:9px 0;color:#d6e1eb}
+.contact-line span{color:var(--muted);display:inline-block;width:72px}
+.preview-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:16px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:35px}
+#message{font-size:12px;color:var(--accent);margin-top:13px;min-height:16px}
+@media(max-width:760px){
+  .layout{grid-template-columns:1fr}
+  h1{font-size:28px}
+  header small{display:none}
+}
+@media(max-width:420px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VCARD <span>//</span> STUDIO</div>
+  <small>CONTACT FILE GENERATOR · V1.0</small>
+</header>
+
+<main>
+  <div class="eyebrow">DIGITAL IDENTITY WORKSPACE</div>
+  <h1>Your contact. Your identity.</h1>
+  <p class="subtitle">
+    Create a portable contact file that can be imported into almost any
+    modern address book.
+  </p>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>01 / CONTACT INFORMATION</h2>
+
+      <div class="two">
+        <div class="field">
+          <label for="first">FIRST NAME *</label>
+          <input id="first" placeholder="Anand">
+        </div>
+        <div class="field">
+          <label for="last">LAST NAME</label>
+          <input id="last" placeholder="Kumar">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="nickname">NICKNAME</label>
+        <input id="nickname" placeholder="Optional">
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="phone">PHONE</label>
+          <input id="phone" type="tel" placeholder="+91 9876543210">
+        </div>
+        <div class="field">
+          <label for="email">EMAIL</label>
+          <input id="email" type="email" placeholder="you@example.com">
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="company">ORGANIZATION</label>
+          <input id="company" placeholder="Company / College">
+        </div>
+        <div class="field">
+          <label for="job">JOB TITLE</label>
+          <input id="job" placeholder="Student / Developer">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="website">WEBSITE</label>
+        <input id="website" placeholder="https://example.com">
+      </div>
+
+      <div class="field">
+        <label for="address">STREET ADDRESS</label>
+        <input id="address" placeholder="Street and building">
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="city">CITY</label>
+          <input id="city" placeholder="Kolkata">
+        </div>
+        <div class="field">
+          <label for="country">COUNTRY</label>
+          <input id="country" placeholder="India">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="notes">NOTES</label>
+        <textarea id="notes" placeholder="Additional contact information"></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="download">Export .VCF ↓</button>
+        <button id="copy">Copy details</button>
+        <button id="clear">Clear form</button>
+      </div>
+
+      <div id="message"></div>
+    </section>
+
+    <section>
+      <div class="panel">
+        <h2>02 / LIVE CONTACT PREVIEW</h2>
+
+        <div class="preview">
+          <div class="avatar" id="avatar">?</div>
+          <h3 id="pName">Your Name</h3>
+          <div class="role" id="pJob">Your job title</div>
+          <div class="company" id="pCompany">Your organization</div>
+
+          <div class="contact-line">
+            <div><span>PHONE</span><b id="pPhone">Not provided</b></div>
+            <div><span>EMAIL</span><b id="pEmail">Not provided</b></div>
+            <div><span>WEBSITE</span><b id="pWebsite">Not provided</b></div>
+            <div><span>LOCATION</span><b id="pLocation">Not provided</b></div>
+          </div>
+        </div>
+
+        <p class="preview-note">
+          This is a visual preview. Export creates a standard vCard 3.0
+          contact file, not an image of this card.
+        </p>
+      </div>
+
+      <div class="panel" style="margin-top:18px">
+        <h2>03 / FILE INFORMATION</h2>
+        <p class="preview-note">
+          Format: vCard 3.0 (.vcf)<br>
+          Compatibility: iOS, Android, macOS, Windows<br>
+          Storage: Generated locally in your browser<br>
+          Uploads: None
+        </p>
+        <p class="preview-note">
+          The exported file can be shared through email, messaging apps,
+          AirDrop or other file-sharing methods.
+        </p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>VCARD // STUDIO · BUILT FOR PORTABLE CONTACTS</footer>
+
+<script>
+const ids=[
+  "first","last","nickname","phone","email",
+  "company","job","website","address","city","country","notes"
+];
+
+const get=id=>document.getElementById(id).value.trim();
+
+function initials(){
+  const first=get("first");
+  const last=get("last");
+  return ((first[0]||"")+(last[0]||"")).toUpperCase()||"?";
+}
+
+function show(id,value,fallback){
+  document.getElementById(id).textContent=value||fallback;
+}
+
+function updatePreview(){
+  const first=get("first");
+  const last=get("last");
+  const full=[first,last].filter(Boolean).join(" ");
+
+  show("pName",full,"Your Name");
+  show("pJob",get("job"),"Your job title");
+  show("pCompany",get("company"),"Your organization");
+  show("pPhone",get("phone"),"Not provided");
+  show("pEmail",get("email"),"Not provided");
+  show("pWebsite",get("website"),"Not provided");
+
+  const location=[get("city"),get("country")].filter(Boolean).join(", ");
+  show("pLocation",location,"Not provided");
+
+  document.getElementById("avatar").textContent=initials();
+}
+
+ids.forEach(id=>{
+  document.getElementById(id).addEventListener("input",updatePreview);
+});
+
+// Escape special characters according to vCard text rules.
+function escapeVCard(value){
+  return String(value||"")
+    .replace(/\\/g,"\\\\")
+    .replace(/\r\n|\n|\r/g,"\\n")
+    .replace(/,/g,"\\,")
+    .replace(/;/g,"\\;");
+}
+
+// Fold long vCard lines without splitting UTF-8 characters.
+function foldLine(line){
+  const encoder=new TextEncoder();
+  const chunks=[];
+  let current="";
+  let bytes=0;
+
+  for(const char of line){
+    const length=encoder.encode(char).length;
+
+    if(bytes+length>73){
+      chunks.push(current);
+      current=" "+char;
+      bytes=1+length;
+    }else{
+      current+=char;
+      bytes+=length;
+    }
+  }
+
+  chunks.push(current);
+  return chunks.join("\r\n");
+}
+
+function makeVCard(){
+  const first=get("first");
+  const last=get("last");
+
+  if(!first&&!last){
+    document.getElementById("message").textContent=
+      "Please enter at least a first or last name.";
+    return null;
+  }
+
+  const lines=[
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `N:${escapeVCard(last)};${escapeVCard(first)};;;`,
+    `FN:${escapeVCard([first,last].filter(Boolean).join(" "))}`
+  ];
+
+  if(get("nickname")) lines.push(`NICKNAME:${escapeVCard(get("nickname"))}`);
+  if(get("phone")) lines.push(`TEL;TYPE=CELL:${escapeVCard(get("phone"))}`);
+  if(get("email")) lines.push(`EMAIL;TYPE=INTERNET:${escapeVCard(get("email"))}`);
+  if(get("company")) lines.push(`ORG:${escapeVCard(get("company"))}`);
+  if(get("job")) lines.push(`TITLE:${escapeVCard(get("job"))}`);
+  if(get("website")) lines.push(`URL:${escapeVCard(get("website"))}`);
+
+  const address=[
+    "",
+    "",
+    get("address"),
+    get("city"),
+    "",
+    "",
+    get("country")
+  ].map(escapeVCard);
+
+  if(get("address")||get("city")||get("country")){
+    lines.push(`ADR;TYPE=HOME:${address.join(";")}`);
+  }
+
+  if(get("notes")) lines.push(`NOTE:${escapeVCard(get("notes"))}`);
+
+  lines.push("END:VCARD");
+
+  return lines.map(foldLine).join("\r\n")+"\r\n";
+}
+
+document.getElementById("download").addEventListener("click",()=>{
+  const content=makeVCard();
+  if(!content)return;
+
+  const blob=new Blob([content],{type:"text/vcard;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+
+  const link=document.createElement("a");
+  link.href=url;
+
+  const name=[get("first"),get("last")]
+    .filter(Boolean).join("-")
+    .replace(/[^a-z0-9_-]/gi,"-");
+
+  link.download=(name||"contact")+".vcf";
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  document.getElementById("message").textContent=
+    "Contact exported successfully.";
+});
+
+document.getElementById("copy").addEventListener("click",async()=>{
+  const content=[
+    [get("first"),get("last")].filter(Boolean).join(" "),
+    get("job"),get("company"),get("phone"),get("email"),
+    get("website"),get("address"),get("city"),get("country")
+  ].filter(Boolean).join("\n");
+
+  if(!get("first")&&!get("last")){
+    document.getElementById("message").textContent=
+      "Enter a name before copying.";
+    return;
+  }
+
+  try{
+    await navigator.clipboard.writeText(content);
+    document.getElementById("message").textContent=
+      "Contact details copied.";
+  }catch{
+    document.getElementById("message").textContent=
+      "Clipboard access unavailable. Try using the export button.";
+  }
+});
+
+document.getElementById("clear").addEventListener("click",()=>{
+  if(!confirm("Clear all contact information?"))return;
+
+  ids.forEach(id=>document.getElementById(id).value="");
+  updatePreview();
+
+  document.getElementById("message").textContent="Form cleared.";
+});
+
+updatePreview();
+</script>
+</body>
+</html>
