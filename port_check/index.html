@@ -1,0 +1,416 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PORT//CHECK</title>
+<style>
+:root{
+  --bg:#0a1018;
+  --panel:#121d29;
+  --field:#1a2938;
+  --line:#2a3c50;
+  --text:#e8f0f8;
+  --muted:#8799ad;
+  --green:#67e0ad;
+  --red:#ff7777;
+  --yellow:#f5c76b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  padding:21px 6%;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-size:18px;font-weight:850;letter-spacing:3px}
+.logo span{color:var(--green)}
+header small{color:var(--muted);font-size:10px}
+main{max-width:1050px;margin:40px auto;padding:0 20px}
+.eyebrow{font-size:11px;letter-spacing:2px;color:var(--green)}
+h1{font-size:35px;margin:10px 0}
+.subtitle{color:var(--muted);line-height:1.6}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:22px;margin-top:20px;
+}
+.panel h2{font-size:13px;letter-spacing:1px;margin:0 0 18px}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:8px}
+.input-row{display:flex;gap:10px}
+input{
+  flex:1;min-width:0;background:var(--field);
+  border:1px solid var(--line);border-radius:7px;
+  padding:13px;color:var(--text);font-size:13px;outline:none;
+}
+input:focus{border-color:var(--green)}
+button{
+  padding:11px 15px;border:1px solid var(--line);
+  border-radius:7px;background:var(--field);
+  color:var(--text);font-size:12px;font-weight:650;cursor:pointer;
+}
+button:hover{border-color:var(--green)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--green);color:#071910;border-color:var(--green)}
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;margin-top:18px;
+}
+.stat{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:16px;
+}
+.stat small{color:var(--muted);font-size:10px}
+.stat strong{display:block;font-size:25px;margin-top:8px}
+.stat em{font-size:10px;color:var(--muted);font-style:normal}
+.result{
+  padding:15px;border:1px solid var(--line);
+  background:var(--field);border-radius:9px;margin-top:15px;
+}
+.result-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.status{font-size:11px;font-weight:750}
+.ok{color:var(--green)}
+.fail{color:var(--red)}
+.unknown{color:var(--yellow)}
+.details{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:13px 11px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--green);font-size:10px}
+td{color:#d5e0eb}
+.empty{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.note{color:var(--muted);font-size:11px;line-height:1.7}
+#message{color:var(--green);font-size:12px;margin-top:13px;min-height:16px}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:10px}
+@media(max-width:600px){
+  h1{font-size:28px}
+  .stats{grid-template-columns:1fr}
+  .input-row{flex-direction:column}
+  .input-row button{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PORT<span>//</span>CHECK</div>
+  <small>NETWORK DIAGNOSTICS · V1.0</small>
+</header>
+
+<main>
+  <div class="eyebrow">NETWORK INTELLIGENCE WORKSPACE</div>
+  <h1>Check your connection.</h1>
+  <p class="subtitle">
+    Inspect website availability and measure browser request latency.
+    Keep a record of your diagnostic tests.
+  </p>
+
+  <section class="panel">
+    <h2>01 / TARGET INSPECTION</h2>
+    <label for="target">WEBSITE URL</label>
+    <div class="input-row">
+      <input id="target" type="url" placeholder="https://example.com"
+      value="https://example.com">
+      <button class="primary" id="check">Run check →</button>
+    </div>
+    <div id="message">Ready for inspection.</div>
+
+    <div id="latest"></div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <small>TOTAL CHECKS</small>
+      <strong id="total">0</strong>
+      <em>Tests performed</em>
+    </div>
+    <div class="stat">
+      <small>AVERAGE LATENCY</small>
+      <strong id="average">—</strong>
+      <em>Milliseconds</em>
+    </div>
+    <div class="stat">
+      <small>FASTEST CHECK</small>
+      <strong id="fastest">—</strong>
+      <em>Milliseconds</em>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>02 / DIAGNOSTIC HISTORY</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>TIME</th>
+            <th>HOST</th>
+            <th>RESULT</th>
+            <th>LATENCY</th>
+          </tr>
+        </thead>
+        <tbody id="history">
+          <tr><td colspan="4" class="empty">No tests performed yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button id="export">Export history CSV ↓</button>
+      <button id="clear">Clear history</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>03 / HOW THIS TOOL WORKS</h2>
+    <p class="note">
+      PORT//CHECK uses browser Fetch API requests with a short timeout.
+      The measured time is the browser's request duration, not pure network
+      round-trip time. Cross-origin restrictions may prevent access to
+      response details even when a website is online.
+    </p>
+    <p class="note">
+      This is not a TCP port scanner, ICMP ping utility, or server uptime
+      monitor. It performs ordinary HTTP(S) requests from your browser.
+    </p>
+  </section>
+</main>
+
+<footer>PORT//CHECK · BUILT WITH THE WEB PLATFORM</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let history = [];
+let running = false;
+
+function normalizeURL(value){
+  let url=value.trim();
+
+  if(!url) throw new Error("Enter a website address.");
+
+  if(!/^https?:\/\//i.test(url)){
+    url="https://"+url;
+  }
+
+  const parsed=new URL(url);
+
+  if(!["http:","https:"].includes(parsed.protocol)){
+    throw new Error("Only HTTP and HTTPS URLs are supported.");
+  }
+
+  return parsed;
+}
+
+async function inspect(){
+  if(running)return;
+
+  let url;
+
+  try{
+    url=normalizeURL($("target").value);
+  }catch(error){
+    $("message").textContent=error.message;
+    return;
+  }
+
+  running=true;
+  $("check").disabled=true;
+  $("check").textContent="Checking...";
+  $("message").textContent="Sending request...";
+
+  const start=performance.now();
+  const controller=new AbortController();
+
+  const timeout=setTimeout(()=>controller.abort(),8000);
+
+  let result;
+
+  try{
+    const response=await fetch(url.href,{
+      method:"GET",
+      mode:"cors",
+      cache:"no-store",
+      signal:controller.signal
+    });
+
+    const duration=performance.now()-start;
+
+    result={
+      host:url.hostname,
+      status:response.status,
+      latency:duration,
+      outcome:response.ok?"HTTP SUCCESS":"HTTP ERROR",
+      detail:`HTTP ${response.status} ${response.statusText}`,
+      type:response.type
+    };
+
+    response.body?.cancel().catch(()=>{});
+
+  }catch(error){
+    const duration=performance.now()-start;
+
+    result={
+      host:url.hostname,
+      status:null,
+      latency:duration,
+      outcome:"UNVERIFIED",
+      detail:error.name==="AbortError"
+        ?"Request timed out after 8 seconds."
+        :"Browser blocked the request or a network error occurred.",
+      type:"unknown"
+    };
+  }finally{
+    clearTimeout(timeout);
+    running=false;
+    $("check").disabled=false;
+    $("check").textContent="Run check →";
+  }
+
+  history.unshift({
+    ...result,
+    time:new Date()
+  });
+
+  render();
+  showLatest(result);
+
+  $("message").textContent="Inspection completed.";
+}
+
+function showLatest(result){
+  const container=$("latest");
+  container.replaceChildren();
+
+  const card=document.createElement("div");
+  card.className="result";
+
+  const top=document.createElement("div");
+  top.className="result-top";
+
+  const name=document.createElement("strong");
+  name.textContent=result.host;
+
+  const status=document.createElement("span");
+  status.className="status "+
+    (result.outcome==="HTTP SUCCESS"?"ok":
+    result.outcome==="HTTP ERROR"?"fail":"unknown");
+  status.textContent=result.outcome;
+
+  top.append(name,status);
+
+  const details=document.createElement("div");
+  details.className="details";
+  details.textContent=
+    `${result.detail} · ${result.latency.toFixed(1)} ms`;
+
+  card.append(top,details);
+  container.appendChild(card);
+}
+
+function render(){
+  $("total").textContent=history.length;
+
+  const measured=history.filter(x=>x.status!==null);
+
+  if(measured.length){
+    const avg=measured.reduce((sum,x)=>sum+x.latency,0)/measured.length;
+    const fast=Math.min(...measured.map(x=>x.latency));
+
+    $("average").textContent=avg.toFixed(1);
+    $("fastest").textContent=fast.toFixed(1);
+  }else{
+    $("average").textContent="—";
+    $("fastest").textContent="—";
+  }
+
+  const tbody=$("history");
+  tbody.replaceChildren();
+
+  if(!history.length){
+    const row=tbody.insertRow();
+    const cell=row.insertCell();
+    cell.colSpan=4;
+    cell.className="empty";
+    cell.textContent="No tests performed yet.";
+    return;
+  }
+
+  history.forEach(item=>{
+    const row=tbody.insertRow();
+
+    const values=[
+      item.time.toLocaleTimeString(),
+      item.host,
+      item.outcome,
+      item.latency.toFixed(1)+" ms"
+    ];
+
+    values.forEach((value,index)=>{
+      const cell=row.insertCell();
+      cell.textContent=value;
+
+      if(index===2){
+        cell.style.color=
+          item.outcome==="HTTP SUCCESS"?"var(--green)":
+          item.outcome==="HTTP ERROR"?"var(--red)":"var(--yellow)";
+      }
+    });
+  });
+}
+
+$("check").addEventListener("click",inspect);
+
+$("target").addEventListener("keydown",event=>{
+  if(event.key==="Enter")inspect();
+});
+
+$("clear").addEventListener("click",()=>{
+  if(!confirm("Delete all diagnostic history?"))return;
+  history=[];
+  $("latest").replaceChildren();
+  $("message").textContent="History cleared.";
+  render();
+});
+
+function csvEscape(value){
+  return '"'+String(value??"").replace(/"/g,'""')+'"';
+}
+
+$("export").addEventListener("click",()=>{
+  if(!history.length){
+    $("message").textContent="No history to export.";
+    return;
+  }
+
+  const rows=[
+    ["Time","Host","Outcome","HTTP Status","Latency ms","Details"],
+    ...history.map(x=>[
+      x.time.toISOString(),
+      x.host,
+      x.outcome,
+      x.status??"",
+      x.latency.toFixed(2),
+      x.detail
+    ])
+  ];
+
+  const csv=rows.map(row=>row.map(csvEscape).join(",")).join("\r\n");
+
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const link=document.createElement("a");
+  const objectURL=URL.createObjectURL(blob);
+
+  link.href=objectURL;
+  link.download="port-check-history.csv";
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
+  $("message").textContent="History exported.";
+}
+
+);
+</script>
+</body>
+</html>
