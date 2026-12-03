@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOCSEAL — File Integrity</title>
+<style>
+:root {
+  --bg:#0a1018;
+  --panel:#121d29;
+  --field:#1b2938;
+  --line:#2b3c50;
+  --text:#eaf1f8;
+  --muted:#91a0b2;
+  --green:#69e0b1;
+  --red:#ff7777;
+  --yellow:#f3c66e;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  padding:21px 6%;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-weight:850;letter-spacing:3px;font-size:18px}
+.logo span{color:var(--green)}
+header small{color:var(--muted);font-size:10px}
+main{max-width:1000px;margin:40px auto;padding:0 20px}
+.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px}
+h1{font-size:35px;margin:10px 0}
+.subtitle{color:var(--muted);line-height:1.7}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:22px;margin-top:20px;
+}
+.panel h2{font-size:13px;letter-spacing:1px;margin:0 0 18px}
+.upload{
+  display:block;padding:30px 15px;text-align:center;
+  border:1px dashed #40556b;border-radius:9px;cursor:pointer;
+}
+.upload:hover{border-color:var(--green);background:#15252b}
+.upload strong{display:block;margin-bottom:7px}
+.upload small{color:var(--muted)}
+input[type=file]{display:none}
+button{
+  padding:11px 15px;border:1px solid var(--line);
+  border-radius:7px;background:var(--field);
+  color:var(--text);font-size:12px;font-weight:650;cursor:pointer;
+}
+button:hover{border-color:var(--green)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--green);color:#071810;border-color:var(--green)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.file-card{
+  margin-top:14px;background:var(--field);
+  border:1px solid var(--line);border-radius:9px;padding:15px;
+}
+.file-name{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.file-meta{font-size:11px;color:var(--muted);margin-top:6px}
+.hash{
+  padding:14px;background:#09131b;border:1px solid var(--line);
+  border-radius:8px;margin-top:13px;overflow-wrap:anywhere;
+  font-family:ui-monospace,monospace;font-size:11px;line-height:1.8;
+  color:var(--green);user-select:text;
+}
+.label{font-size:10px;letter-spacing:1px;color:var(--muted);margin-top:17px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.result{
+  border:1px solid var(--line);border-radius:9px;
+  padding:18px;margin-top:16px;line-height:1.6;
+}
+.result strong{display:block;font-size:17px;margin-bottom:5px}
+.match{color:var(--green)}
+.different{color:var(--red)}
+.pending{color:var(--yellow)}
+.note{font-size:11px;color:var(--muted);line-height:1.7}
+#message{font-size:12px;color:var(--green);margin-top:13px;min-height:16px}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:10px}
+@media(max-width:650px){
+  h1{font-size:28px}
+  .compare-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">DOC<span>SEAL</span></div>
+  <small>FILE INTEGRITY LAB · V1.0</small>
+</header>
+
+<main>
+  <div class="eyebrow">CRYPTOGRAPHIC VERIFICATION</div>
+  <h1>Every file has a fingerprint.</h1>
+  <p class="subtitle">
+    Calculate SHA-256 hashes and compare files to verify whether
+    their contents are identical.
+  </p>
+
+  <section class="panel">
+    <h2>01 / GENERATE FINGERPRINT</h2>
+
+    <label class="upload" for="singleFile">
+      <strong>Select a file</strong>
+      <small>Choose any file stored on your Mac</small>
+    </label>
+    <input id="singleFile" type="file">
+
+    <div id="singleResult"></div>
+    <div id="message"></div>
+  </section>
+
+  <section class="panel">
+    <h2>02 / COMPARE TWO FILES</h2>
+    <div class="compare-grid">
+      <div>
+        <label class="upload" for="fileA">
+          <strong>Choose File A</strong>
+          <small>First file</small>
+        </label>
+        <input id="fileA" type="file">
+        <div id="infoA"></div>
+      </div>
+      <div>
+        <label class="upload" for="fileB">
+          <strong>Choose File B</strong>
+          <small>Second file</small>
+        </label>
+        <input id="fileB" type="file">
+        <div id="infoB"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="compare">Compare fingerprints</button>
+      <button id="reset">Reset comparison</button>
+    </div>
+
+    <div id="comparison"></div>
+  </section>
+
+  <section class="panel">
+    <h2>03 / VERIFY AGAINST A KNOWN HASH</h2>
+    <label for="knownHash">EXPECTED SHA-256 FINGERPRINT</label>
+    <input id="knownHash" type="text" placeholder="Paste a 64-character SHA-256 hash">
+    <div class="actions">
+      <button class="primary" id="verify">Verify selected file</button>
+    </div>
+    <div id="verification"></div>
+    <p class="note">
+      Generate a fingerprint in section 01 first, then paste the
+      expected hash here. This is useful for checking downloaded files.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>04 / VERIFICATION REPORT</h2>
+    <p class="note">
+      DOCSEAL uses the browser's built-in Web Crypto API. Your files
+      are read locally and are not uploaded to a server.
+    </p>
+    <div class="actions">
+      <button id="export">Export report ↓</button>
+    </div>
+  </section>
+</main>
+
+<footer>DOCSEAL · SHA-256 FILE INTEGRITY WORKSTATION</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let selectedA = null;
+let selectedB = null;
+let lastSingle = null;
+let report = [];
+
+function formatSize(bytes){
+  if(bytes<1024)return bytes+" B";
+  if(bytes<1024*1024)return (bytes/1024).toFixed(2)+" KB";
+  return (bytes/1024/1024).toFixed(2)+" MB";
+}
+
+async function calculateHash(file){
+  if(!window.crypto?.subtle){
+    throw new Error("Web Crypto API unavailable. Use localhost or HTTPS.");
+  }
+
+  const buffer=await file.arrayBuffer();
+  const digest=await crypto.subtle.digest("SHA-256",buffer);
+
+  return Array.from(new Uint8Array(digest))
+    .map(byte=>byte.toString(16).padStart(2,"0"))
+    .join("");
+}
+
+function addReport(action,file,hash,result){
+  report.unshift({
+    time:new Date().toISOString(),
+    action,file,hash,result
+  });
+}
+
+function createFileCard(file,hash){
+  const card=document.createElement("div");
+  card.className="file-card";
+
+  const name=document.createElement("div");
+  name.className="file-name";
+  name.textContent=file.name;
+
+  const meta=document.createElement("div");
+  meta.className="file-meta";
+  meta.textContent=`${formatSize(file.size)} · ${file.type||"Unknown file type"}`;
+
+  const label=document.createElement("div");
+  label.className="label";
+  label.textContent="SHA-256";
+
+  const value=document.createElement("div");
+  value.className="hash";
+  value.textContent=hash;
+
+  const copy=document.createElement("button");
+  copy.textContent="Copy fingerprint";
+  copy.style.marginTop="12px";
+  copy.addEventListener("click",async()=>{
+    try{
+      await navigator.clipboard.writeText(hash);
+      $("message").textContent="Fingerprint copied.";
+    }catch{
+      $("message").textContent="Clipboard unavailable in this browser.";
+    }
+  });
+
+  card.append(name,meta,label,value,copy);
+  return card;
+}
+
+$("singleFile").addEventListener("change",async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+
+  $("message").textContent="Calculating SHA-256...";
+  $("singleResult").replaceChildren();
+
+  try{
+    const hash=await calculateHash(file);
+    lastSingle={file,hash};
+
+    $("singleResult").appendChild(createFileCard(file,hash));
+
+    $("message").textContent="Fingerprint generated successfully.";
+    addReport("Fingerprint generated",file.name,hash,"Success");
+  }catch(error){
+    $("message").textContent=error.message;
+  }
+});
+
+$("fileA").addEventListener("change",event=>{
+  selectedA=event.target.files[0]||null;
+  $("infoA").textContent=selectedA
+    ? selectedA.name+" · "+formatSize(selectedA.size)
+    : "";
+});
+
+$("fileB").addEventListener("change",event=>{
+  selectedB=event.target.files[0]||null;
+  $("infoB").textContent=selectedB
+    ? selectedB.name+" · "+formatSize(selectedB.size)
+    : "";
+});
+
+$("compare").addEventListener("click",async()=>{
+  if(!selectedA||!selectedB){
+    $("comparison").textContent="Select both files before comparing.";
+    return;
+  }
+
+  const button=$("compare");
+  button.disabled=true;
+  button.textContent="Comparing...";
+
+  try{
+    const [hashA,hashB]=await Promise.all([
+      calculateHash(selectedA),
+      calculateHash(selectedB)
+    ]);
+
+    const same=hashA===hashB;
+    const result=document.createElement("div");
+    result.className="result";
+
+    const title=document.createElement("strong");
+    title.className=same?"match":"different";
+    title.textContent=same
+      ?"✓ IDENTICAL FINGERPRINTS"
+      :"✕ DIFFERENT FINGERPRINTS";
+
+    const description=document.createElement("div");
+    description.className="note";
+    description.textContent=same
+      ?"Both files have exactly the same SHA-256 fingerprint."
+      :"The file contents differ, or one of the files has changed.";
+
+    result.append(title,description);
+    $("comparison").replaceChildren(result);
+
+    addReport("File comparison",selectedA.name+" vs "+selectedB.name,
+      `${hashA} | ${hashB}`,same?"Match":"Different");
+
+  }catch(error){
+    $("comparison").textContent=error.message;
+  }finally{
+    button.disabled=false;
+    button.textContent="Compare fingerprints";
+  }
+});
+
+$("reset").addEventListener("click",()=>{
+  selectedA=null;
+  selectedB=null;
+  $("fileA").value="";
+  $("fileB").value="";
+  $("infoA").textContent="";
+  $("infoB").textContent="";
+  $("comparison").replaceChildren();
+});
+
+$("verify").addEventListener("click",()=>{
+  if(!lastSingle){
+    $("verification").textContent="Generate a fingerprint in section 01 first.";
+    return;
+  }
+
+  const expected=$("knownHash").value.trim().toLowerCase();
+  const valid=/^[a-f0-9]{64}$/.test(expected);
+
+  if(!valid){
+    $("verification").textContent="Enter a valid 64-character SHA-256 hash.";
+    return;
+  }
+
+  const same=lastSingle.hash===expected;
+
+  const result=document.createElement("div");
+  result.className="result";
+
+  const title=document.createElement("strong");
+  title.className=same?"match":"different";
+  title.textContent=same
+    ?"✓ VERIFICATION PASSED"
+    :"✕ VERIFICATION FAILED";
+
+  const description=document.createElement("div");
+  description.className="note";
+  description.textContent=same
+    ?"The selected file matches the expected fingerprint."
+    :"The selected file does not match the expected fingerprint.";
+
+  result.append(title,description);
+  $("verification").replaceChildren(result);
+
+  addReport("Known hash verification",lastSingle.file.name,
+    lastSingle.hash,same?"Verified":"Mismatch");
+});
+
+$("export").addEventListener("click",()=>{
+  if(!report.length){
+    $("message").textContent="No report entries yet.";
+    return;
+  }
+
+  const lines=[
+    ["Timestamp","Action","File","SHA-256","Result"],
+    ...report.map(item=>[
+      item.time,item.action,item.file,item.hash,item.result
+    ])
+  ];
+
+  const csv=lines.map(row=>
+    row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")
+  ).join("\r\n");
+
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="docseal-verification-report.csv";
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("message").textContent="Verification report exported.";
+});
+</script>
+</body>
+</html>
