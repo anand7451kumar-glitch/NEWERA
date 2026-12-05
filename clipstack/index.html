@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPSTACK</title>
+<style>
+:root {
+  --bg:#0b0e14;--panel:#141a24;--panel2:#1b2330;
+  --line:#293344;--text:#edf2fc;--muted:#8b98ad;
+  --accent:#a78bfa;--green:#71d6a0;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  height:75px;padding:0 6%;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-weight:900;letter-spacing:2px;font-size:18px}
+.logo span{color:var(--accent)}
+main{max-width:1150px;margin:auto;padding:35px 6%}
+.top{
+  display:flex;justify-content:space-between;align-items:end;
+  gap:20px;flex-wrap:wrap;margin-bottom:25px;
+}
+h1{font-size:clamp(32px,5vw,48px);margin:0 0 8px}
+p{color:var(--muted);font-size:13px}
+button{
+  background:var(--panel2);border:1px solid var(--line);
+  color:var(--text);padding:10px 13px;border-radius:8px;
+  cursor:pointer;font-size:12px;
+}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#151020;border:0;font-weight:bold}
+input,textarea,select{
+  width:100%;background:var(--panel);border:1px solid var(--line);
+  padding:12px;border-radius:8px;color:var(--text);outline:none;
+  font:inherit;font-size:13px;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:110px;line-height:1.6}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:20px}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;padding:18px;
+}
+h3{font-size:12px;color:var(--muted);letter-spacing:1px}
+.category{
+  padding:11px;border-radius:8px;cursor:pointer;
+  font-size:13px;display:flex;justify-content:space-between;
+}
+.category:hover,.category.active{background:var(--panel2);color:var(--accent)}
+.category small{color:var(--muted)}
+.searchbar{display:flex;gap:10px;margin-bottom:15px}
+.searchbar input{flex:1}
+.stats{display:flex;gap:15px;margin-bottom:17px}
+.stat{font-size:12px;color:var(--muted)}
+.stat strong{color:var(--text);font-size:19px;margin-right:4px}
+.editor{margin-bottom:20px}
+.editor h2{font-size:17px;margin:0 0 15px}
+.fields{display:grid;grid-template-columns:1fr 160px;gap:10px;margin:10px 0}
+.editor-actions{display:flex;justify-content:flex-end;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.clip{
+  border:1px solid var(--line);border-radius:11px;
+  background:var(--panel);padding:16px;min-width:0;
+}
+.clip-top{display:flex;justify-content:space-between;gap:10px}
+.clip h4{font-size:14px;margin:0 0 7px;overflow-wrap:anywhere}
+.tag{font-size:10px;color:var(--accent);background:#a78bfa18;
+  padding:5px 8px;border-radius:20px;white-space:nowrap;height:max-content}
+.clip pre{
+  color:#b8c2d3;font:12px/1.6 ui-monospace,monospace;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+  max-height:135px;overflow:auto;margin:12px 0;
+}
+.clip-actions{display:flex;gap:6px;flex-wrap:wrap}
+.clip-actions button{padding:7px 9px}
+.pin{color:#f4c96b}
+.empty{grid-column:1/-1;text-align:center;padding:50px 10px;color:var(--muted)}
+.notice{font-size:11px;color:var(--green);min-height:18px;margin-top:8px}
+footer{text-align:center;padding:35px;color:var(--muted);font-size:11px}
+@media(max-width:700px){
+ .layout{grid-template-columns:1fr}
+ .cards{grid-template-columns:1fr}
+ .fields{grid-template-columns:1fr}
+ .sidebar{display:flex;gap:6px;overflow-x:auto}
+ .sidebar h3{display:none}
+ .category{white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CLIP<span>STACK</span></div>
+  <div style="font-size:11px;color:var(--muted)">YOUR PERSONAL SNIPPET LIBRARY</div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <div style="color:var(--accent);font-size:11px;letter-spacing:2px">SAVE IT. FIND IT. REUSE IT.</div>
+      <h1>Nothing gets <span style="color:var(--accent)">lost.</span></h1>
+      <p>Your reusable collection of commands, notes and code.</p>
+    </div>
+    <div>
+      <button id="export">Export JSON ↓</button>
+      <button id="import">Import JSON ↑</button>
+      <input type="file" id="file" accept=".json" hidden>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="panel sidebar">
+      <h3>COLLECTIONS</h3>
+      <div id="categories"></div>
+    </aside>
+
+    <section>
+      <div class="panel editor">
+        <h2 id="formTitle">＋ Save a new snippet</h2>
+        <input id="title" placeholder="Snippet title">
+        <div class="fields">
+          <select id="category">
+            <option>Code</option>
+            <option>Terminal</option>
+            <option>Notes</option>
+            <option>URLs</option>
+            <option>Other</option>
+          </select>
+          <button class="primary" id="save">Save snippet</button>
+        </div>
+        <textarea id="content" placeholder="Paste your text, code, command or URL here..."></textarea>
+        <div class="editor-actions">
+          <button id="cancel" hidden>Cancel editing</button>
+        </div>
+        <div class="notice" id="notice"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><strong id="total">0</strong> SNIPPETS</div>
+        <div class="stat"><strong id="pinned">0</strong> PINNED</div>
+      </div>
+
+      <div class="searchbar">
+        <input id="search" placeholder="Search your collection...">
+        <select id="sort" style="width:145px">
+          <option value="recent">Newest</option>
+          <option value="old">Oldest</option>
+          <option value="az">A–Z</option>
+        </select>
+      </div>
+
+      <div class="cards" id="cards"></div>
+    </section>
+  </div>
+</main>
+<footer>CLIPSTACK / LOCAL-FIRST / YOUR DATA STAYS IN YOUR BROWSER</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const types = ["All","Pinned","Code","Terminal","Notes","URLs","Other"];
+
+let snippets = JSON.parse(localStorage.getItem("clipstack_data") || "[]");
+let filter = "All";
+let editing = null;
+
+function persist(){
+  localStorage.setItem("clipstack_data",JSON.stringify(snippets));
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function render(){
+  $("total").textContent=snippets.length;
+  $("pinned").textContent=snippets.filter(x=>x.pinned).length;
+
+  $("categories").innerHTML=types.map(t=>{
+    const count=t==="All"?snippets.length:
+      t==="Pinned"?snippets.filter(x=>x.pinned).length:
+      snippets.filter(x=>x.category===t).length;
+    return `<div class="category ${filter===t?"active":""}" data-type="${t}">
+      ${t}<small>${count}</small></div>`;
+  }).join("");
+
+  document.querySelectorAll(".category").forEach(el=>{
+    el.onclick=()=>{filter=el.dataset.type;render()};
+  });
+
+  let list=snippets.filter(x=>{
+    const match=filter==="All"||
+      (filter==="Pinned"?x.pinned:x.category===filter);
+    const q=$("search").value.toLowerCase();
+    return match&&(x.title+" "+x.content+" "+x.category).toLowerCase().includes(q);
+  });
+
+  if($("sort").value==="recent")list.sort((a,b)=>b.created-a.created);
+  if($("sort").value==="old")list.sort((a,b)=>a.created-b.created);
+  if($("sort").value==="az")list.sort((a,b)=>a.title.localeCompare(b.title));
+
+  $("cards").innerHTML=list.length?list.map(x=>`
+    <article class="clip">
+      <div class="clip-top">
+        <h4>${escapeHTML(x.title)}</h4>
+        <span class="tag">${escapeHTML(x.category)}</span>
+      </div>
+      <pre>${escapeHTML(x.content)}</pre>
+      <div class="clip-actions">
+        <button onclick="copySnippet('${x.id}')">Copy ↗</button>
+        <button onclick="editSnippet('${x.id}')">Edit</button>
+        <button class="${x.pinned?"pin":""}" onclick="pinSnippet('${x.id}')">
+          ${x.pinned?"★ Pinned":"☆ Pin"}
+        </button>
+        <button onclick="deleteSnippet('${x.id}')">Delete</button>
+      </div>
+    </article>
+  `).join(""):`<div class="empty">Nothing here yet. Save your first snippet above.</div>`;
+}
+
+function resetForm(){
+  editing=null;
+  $("title").value="";
+  $("content").value="";
+  $("category").value="Code";
+  $("formTitle").textContent="＋ Save a new snippet";
+  $("save").textContent="Save snippet";
+  $("cancel").hidden=true;
+}
+
+$("save").onclick=()=>{
+  const title=$("title").value.trim();
+  const content=$("content").value.trim();
+  if(!title||!content){
+    $("notice").textContent="Please enter both a title and some content.";
+    return;
+  }
+
+  if(editing){
+    const item=snippets.find(x=>x.id===editing);
+    if(item){
+      item.title=title;
+      item.content=content;
+      item.category=$("category").value;
+    }
+    $("notice").textContent="Snippet updated successfully.";
+  }else{
+    snippets.push({
+      id:crypto.randomUUID(),title,content,
+      category:$("category").value,
+      pinned:false,created:Date.now()
+    });
+    $("notice").textContent="Snippet saved successfully.";
+  }
+
+  persist();
+  resetForm();
+  render();
+};
+
+$("cancel").onclick=resetForm;
+
+function editSnippet(id){
+  const x=snippets.find(s=>s.id===id);
+  if(!x)return;
+  editing=id;
+  $("title").value=x.title;
+  $("content").value=x.content;
+  $("category").value=x.category;
+  $("formTitle").textContent="✎ Edit snippet";
+  $("save").textContent="Update snippet";
+  $("cancel").hidden=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function copySnippet(id){
+  const x=snippets.find(s=>s.id===id);
+  if(!x)return;
+  try{
+    await navigator.clipboard.writeText(x.content);
+    $("notice").textContent="Copied to clipboard!";
+  }catch{
+    $("notice").textContent="Clipboard access unavailable. Select and copy the text manually.";
+  }
+}
+
+function pinSnippet(id){
+  const x=snippets.find(s=>s.id===id);
+  if(x)x.pinned=!x.pinned;
+  persist();render();
+}
+
+function deleteSnippet(id){
+  if(!confirm("Delete this snippet permanently?"))return;
+  snippets=snippets.filter(s=>s.id!==id);
+  if(editing===id)resetForm();
+  persist();render();
+}
+
+$("search").oninput=render;
+$("sort").onchange=render;
+
+$("export").onclick=()=>{
+  const blob=new Blob([JSON.stringify(snippets,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="clipstack-backup.json";a.click();
+  URL.revokeObjectURL(url);
+};
+
+$("import").onclick=()=>$("file").click();
+
+$("file").onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data)||!data.every(x=>
+      x&&typeof x.title==="string"&&typeof x.content==="string"
+    ))throw Error("Invalid format");
+
+    let added=0;
+    data.forEach(x=>{
+      if(!snippets.some(s=>s.id===x.id)){
+        snippets.push({
+          id:crypto.randomUUID(),
+          title:x.title,content:x.content,
+          category:types.includes(x.category)?x.category:"Other",
+          pinned:Boolean(x.pinned),created:Number(x.created)||Date.now()
+        });
+        added++;
+      }
+    });
+    persist();render();
+    $("notice").textContent=`Imported ${added} snippets.`;
+  }catch{
+    alert("This file is not a valid CLIPSTACK backup.");
+  }
+  e.target.value="";
+};
+
+render();
+</script>
+</body>
+</html>
