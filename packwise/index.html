@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACKWISE</title>
+<style>
+:root {
+  --bg:#0c1016;
+  --panel:#151c26;
+  --panel2:#1d2734;
+  --line:#2b3747;
+  --text:#edf2f8;
+  --muted:#8b9aad;
+  --accent:#9c8cff;
+  --green:#6cdaa4;
+  --red:#ff8585;
+}
+*{box-sizing:border-box}
+body {
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header {
+  height:70px;padding:0 6%;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{font-weight:900;letter-spacing:2px;font-size:18px}
+.logo span{color:var(--accent)}
+.small{font-size:11px;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:35px 5%}
+.hero {
+  display:flex;justify-content:space-between;
+  align-items:flex-end;gap:15px;flex-wrap:wrap;margin-bottom:25px;
+}
+h1{font-size:clamp(32px,5vw,46px);margin:7px 0}
+p{font-size:13px;color:var(--muted)}
+button,input,select {
+  font:inherit;
+}
+button {
+  background:var(--panel2);border:1px solid var(--line);
+  color:var(--text);padding:10px 13px;border-radius:8px;
+  cursor:pointer;font-size:12px;
+}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#151020;border:0;font-weight:800}
+input,select {
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:12px;color:var(--text);
+  outline:none;width:100%;font-size:13px;
+}
+input:focus,select:focus{border-color:var(--accent)}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:18px}
+.panel {
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;padding:18px;
+}
+.panel h3{font-size:12px;letter-spacing:1px;color:var(--muted)}
+.trip {
+  padding:12px;border-radius:9px;cursor:pointer;
+  margin:4px 0;font-size:13px;
+}
+.trip:hover,.trip.active{background:var(--panel2);color:var(--accent)}
+.trip small{display:block;color:var(--muted);margin-top:5px}
+.side-action{width:100%;margin-top:10px}
+.section-head {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+}
+.section-head h2{font-size:20px;margin:0}
+.progress-area{margin:20px 0}
+.progress-label{display:flex;justify-content:space-between;font-size:12px}
+.track{height:9px;background:var(--panel2);border-radius:20px;margin-top:10px;overflow:hidden}
+.bar{height:100%;width:0;background:var(--green);transition:width .25s}
+.add-row{display:grid;grid-template-columns:1fr 140px auto;gap:8px;margin:18px 0}
+.item {
+  display:flex;align-items:center;gap:12px;
+  padding:13px 5px;border-bottom:1px solid var(--line);
+}
+.item input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex-shrink:0}
+.item-name{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.item-name.done{text-decoration:line-through;color:var(--muted)}
+.tag{font-size:10px;color:var(--accent);background:#9c8cff18;padding:5px 8px;border-radius:20px}
+.item button{padding:6px 9px}
+.group-title{font-size:11px;color:var(--muted);letter-spacing:1px;margin:20px 0 5px}
+.empty{text-align:center;color:var(--muted);padding:45px 10px;font-size:13px}
+.notice{font-size:11px;color:var(--green);margin-top:12px;min-height:15px}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:11px}
+@media(max-width:700px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{display:flex;gap:8px;overflow-x:auto}
+ .sidebar h3{display:none}
+ .trip{white-space:nowrap}
+ .add-row{grid-template-columns:1fr 1fr}
+ .add-row button{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PACK<span>WISE</span></div>
+  <div class="small">PLAN LESS. FORGET NOTHING.</div>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <div class="small">YOUR PERSONAL CHECKLIST ORGANIZER</div>
+      <h1>Ready when <span style="color:var(--accent)">you are.</span></h1>
+      <p>Organize everything you need to carry.</p>
+    </div>
+    <button id="exportBtn">Export checklist ↓</button>
+  </div>
+
+  <div class="layout">
+    <aside class="panel sidebar">
+      <h3>MY LISTS</h3>
+      <div id="tripList"></div>
+      <button class="primary side-action" id="newTrip">＋ New list</button>
+    </aside>
+
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <div class="small">CURRENT CHECKLIST</div>
+          <h2 id="tripTitle">My packing list</h2>
+        </div>
+        <button id="deleteTrip">Delete list</button>
+      </div>
+
+      <div class="progress-area">
+        <div class="progress-label">
+          <span id="progressText">0 of 0 packed</span>
+          <strong id="percentage">0%</strong>
+        </div>
+        <div class="track"><div class="bar" id="progressBar"></div></div>
+      </div>
+
+      <div class="add-row">
+        <input id="itemInput" placeholder="What do you need to pack?">
+        <select id="category">
+          <option>Clothing</option>
+          <option>Electronics</option>
+          <option>Documents</option>
+          <option>Toiletries</option>
+          <option>Accessories</option>
+          <option>Other</option>
+        </select>
+        <button class="primary" id="addItem">＋ Add item</button>
+      </div>
+
+      <div id="items"></div>
+      <div class="notice" id="notice"></div>
+    </section>
+  </div>
+</main>
+
+<footer>PACKWISE / YOUR CHECKLISTS ARE SAVED LOCALLY</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let lists = JSON.parse(localStorage.getItem("packwise_lists") || "[]");
+let activeId = lists[0]?.id || null;
+
+function save(){
+  localStorage.setItem("packwise_lists",JSON.stringify(lists));
+}
+
+function current(){
+  return lists.find(x=>x.id===activeId);
+}
+
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function render(){
+  $("tripList").innerHTML=lists.map(x=>`
+    <div class="trip ${x.id===activeId?"active":""}" data-id="${x.id}">
+      ${escapeHTML(x.name)}
+      <small>${x.items.filter(i=>i.packed).length}/${x.items.length} packed</small>
+    </div>
+  `).join("") || '<div class="empty">No lists yet.</div>';
+
+  document.querySelectorAll(".trip").forEach(el=>{
+    el.onclick=()=>{activeId=el.dataset.id;render()};
+  });
+
+  const list=current();
+  if(!list){
+    $("tripTitle").textContent="No list selected";
+    $("items").innerHTML='<div class="empty">Create a new list to begin.</div>';
+    $("progressText").textContent="0 of 0 packed";
+    $("percentage").textContent="0%";
+    $("progressBar").style.width="0%";
+    $("deleteTrip").disabled=true;
+    return;
+  }
+
+  $("deleteTrip").disabled=false;
+  $("tripTitle").textContent=list.name;
+
+  const total=list.items.length;
+  const packed=list.items.filter(x=>x.packed).length;
+  const percent=total?Math.round(packed/total*100):0;
+
+  $("progressText").textContent=`${packed} of ${total} packed`;
+  $("percentage").textContent=percent+"%";
+  $("progressBar").style.width=percent+"%";
+
+  const categories=[...new Set(list.items.map(x=>x.category))];
+
+  $("items").innerHTML=categories.length?categories.map(cat=>{
+    const items=list.items.filter(x=>x.category===cat);
+    return `
+      <div class="group-title">${escapeHTML(cat.toUpperCase())} · ${items.length}</div>
+      ${items.map(item=>`
+        <div class="item">
+          <input type="checkbox" ${item.packed?"checked":""}
+            data-check="${item.id}">
+          <span class="item-name ${item.packed?"done":""}">
+            ${escapeHTML(item.name)}
+          </span>
+          <button data-edit="${item.id}">Edit</button>
+          <button data-remove="${item.id}">×</button>
+        </div>
+      `).join("")}
+    `;
+  }).join(""):'<div class="empty">Your list is empty. Add your first item above.</div>';
+
+  document.querySelectorAll("[data-check]").forEach(el=>{
+    el.onchange=()=>{
+      const item=list.items.find(x=>x.id===el.dataset.check);
+      if(item)item.packed=el.checked;
+      save();render();
+    };
+  });
+
+  document.querySelectorAll("[data-remove]").forEach(el=>{
+    el.onclick=()=>{
+      list.items=list.items.filter(x=>x.id!==el.dataset.remove);
+      save();render();
+    };
+  });
+
+  document.querySelectorAll("[data-edit]").forEach(el=>{
+    el.onclick=()=>{
+      const item=list.items.find(x=>x.id===el.dataset.edit);
+      if(!item)return;
+      const name=prompt("Edit item name:",item.name);
+      if(name?.trim())item.name=name.trim();
+      save();render();
+    };
+  });
+}
+
+$("newTrip").onclick=()=>{
+  const name=prompt("Give your checklist a name:");
+  if(!name?.trim())return;
+  const list={id:crypto.randomUUID(),name:name.trim(),items:[]};
+  lists.push(list);
+  activeId=list.id;
+  save();render();
+};
+
+$("addItem").onclick=()=>{
+  const list=current();
+  if(!list)return alert("Create a list first.");
+  const name=$("itemInput").value.trim();
+  if(!name)return;
+  list.items.push({
+    id:crypto.randomUUID(),
+    name,
+    category:$("category").value,
+    packed:false
+  });
+  $("itemInput").value="";
+  save();render();
+};
+
+$("itemInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter")$("addItem").click();
+});
+
+$("deleteTrip").onclick=()=>{
+  if(!activeId||!confirm("Delete this entire list?"))return;
+  lists=lists.filter(x=>x.id!==activeId);
+  activeId=lists[0]?.id||null;
+  save();render();
+};
+
+$("exportBtn").onclick=()=>{
+  const list=current();
+  if(!list)return alert("Select a list first.");
+
+  const lines=[
+    "PACKWISE CHECKLIST",
+    "List: "+list.name,
+    "",
+    ...list.items.map(x=>
+      `${x.packed?"[x]":"[ ]"} ${x.name} (${x.category})`
+    )
+  ];
+
+  const blob=new Blob([lines.join("\n")],{type:"text/plain"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=list.name.replace(/[^a-z0-9]/gi,"-")+".txt";
+  a.click();
+  URL.revokeObjectURL(url);
+  $("notice").textContent="Checklist exported successfully.";
+};
+
+render();
+</script>
+</body>
+</html>
