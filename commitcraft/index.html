@@ -1,0 +1,311 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COMMITCRAFT</title>
+<style>
+:root{
+ --bg:#0b0e14;--panel:#141a24;--panel2:#1d2634;
+ --line:#293548;--text:#edf2fc;--muted:#8b98ad;
+ --accent:#a78bfa;--green:#70d6a0;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+ padding:22px 6%;border-bottom:1px solid var(--line);
+ display:flex;justify-content:space-between;align-items:center;
+}
+.logo{font-weight:900;letter-spacing:2px}
+.logo span{color:var(--accent)}
+main{max-width:1050px;margin:auto;padding:40px 5%}
+.hero{margin-bottom:25px}
+h1{font-size:clamp(32px,5vw,47px);margin:8px 0}
+p,.muted{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.panel{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:13px;padding:21px;min-width:0;
+}
+h2{font-size:17px;margin:0 0 20px}
+label{
+ display:block;font-size:12px;color:var(--muted);
+ margin:15px 0 7px;
+}
+input,textarea,select{
+ width:100%;background:var(--panel2);
+ border:1px solid var(--line);border-radius:8px;
+ color:var(--text);padding:12px;outline:none;
+ font:inherit;font-size:13px;
+}
+textarea{resize:vertical;min-height:95px;line-height:1.6}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+button{
+ background:var(--panel2);color:var(--text);
+ border:1px solid var(--line);padding:10px 13px;
+ border-radius:8px;cursor:pointer;font-size:12px;
+}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#171226;border:0;font-weight:800}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview{
+ background:#0a0d13;border:1px solid var(--line);
+ padding:17px;border-radius:10px;margin:15px 0;
+ min-height:125px;white-space:pre-wrap;overflow-wrap:anywhere;
+ font:13px/1.7 ui-monospace,monospace;
+}
+.preview .type{color:var(--green)}
+.preview .scope{color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.history{margin-top:20px}
+.history-item{
+ border-bottom:1px solid var(--line);padding:13px 0;
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.history-message{
+ font:12px/1.5 ui-monospace,monospace;
+ overflow-wrap:anywhere;flex:1;min-width:0;
+}
+.history-item button{flex-shrink:0}
+.notice{font-size:11px;color:var(--green);margin-top:12px;min-height:15px}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:11px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">COMMIT<span>CRAFT</span></div>
+ <div class="muted">WRITE BETTER COMMITS</div>
+</header>
+
+<main>
+ <div class="hero">
+  <div class="muted">DEVELOPER WORKFLOW / GIT TOOL</div>
+  <h1>Make every commit <span style="color:var(--accent)">count.</span></h1>
+  <p>Turn your development changes into clear, meaningful Git commit messages.</p>
+ </div>
+
+ <div class="layout">
+  <section class="panel">
+   <h2>01 / Describe your changes</h2>
+
+   <label>Commit type</label>
+   <select id="type">
+    <option value="feat">feat — New feature</option>
+    <option value="fix">fix — Bug fix</option>
+    <option value="docs">docs — Documentation</option>
+    <option value="refactor">refactor — Code restructuring</option>
+    <option value="style">style — Formatting changes</option>
+    <option value="test">test — Tests</option>
+    <option value="chore">chore — Maintenance</option>
+    <option value="perf">perf — Performance</option>
+    <option value="build">build — Build system</option>
+   </select>
+
+   <label>Scope (optional)</label>
+   <input id="scope" placeholder="e.g. authentication, homepage, snake">
+
+   <label>Short description</label>
+   <input id="description" maxlength="100" placeholder="e.g. add password visibility toggle">
+
+   <label>Additional details (optional)</label>
+   <textarea id="details" placeholder="Explain what changed and why..."></textarea>
+
+   <label>Breaking change?</label>
+   <select id="breaking">
+    <option value="no">No</option>
+    <option value="yes">Yes — incompatible change</option>
+   </select>
+
+   <label>Breaking change explanation</label>
+   <input id="breakingText" placeholder="Describe what is no longer compatible">
+
+   <button class="primary" id="generate" style="width:100%;margin-top:20px">
+    Generate commit message →
+   </button>
+   <div class="notice" id="notice"></div>
+  </section>
+
+  <section class="panel">
+   <h2>02 / Preview</h2>
+   <div class="muted">YOUR GENERATED COMMIT</div>
+   <div class="preview" id="preview">Your commit message will appear here...</div>
+   <div class="actions">
+    <button class="primary" id="copy">Copy message</button>
+    <button id="save">Save to history</button>
+    <button id="reset">Reset</button>
+   </div>
+   <div class="muted" style="margin-top:25px">CONVENTIONAL COMMIT FORMAT</div>
+   <div class="preview" style="min-height:0">
+    <span class="type">type</span>(<span class="scope">scope</span>): description
+
+    Optional body
+
+    BREAKING CHANGE: explanation
+   </div>
+  </section>
+ </div>
+
+ <section class="panel history">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+   <h2 style="margin:0">03 / Commit history</h2>
+   <div class="actions">
+    <button id="export">Export</button>
+    <button id="clear">Clear history</button>
+   </div>
+  </div>
+  <div id="historyList"></div>
+ </section>
+</main>
+
+<footer>COMMITCRAFT / BUILT FOR DEVELOPERS</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let history=JSON.parse(localStorage.getItem("commitcraft_history")||"[]");
+let currentMessage="";
+
+function buildMessage(){
+ const type=$("type").value;
+ const scope=$("scope").value.trim().replace(/[():\n]/g,"");
+ const description=$("description").value.trim();
+ const details=$("details").value.trim();
+ const breaking=$("breaking").value;
+ const breakingText=$("breakingText").value.trim();
+
+ if(!description){
+  $("notice").textContent="Enter a short description first.";
+  return null;
+ }
+ if(breaking==="yes"&&!breakingText){
+  $("notice").textContent="Explain the breaking change.";
+  return null;
+ }
+
+ let header=type+(scope?"("+scope+")":"")+
+  (breaking==="yes"?"!":"")+": "+description.toLowerCase();
+
+ let message=header;
+ if(details)message+="\n\n"+details;
+ if(breaking==="yes")message+="\n\nBREAKING CHANGE: "+breakingText;
+
+ return message;
+}
+
+function generate(){
+ const message=buildMessage();
+ if(!message)return;
+ currentMessage=message;
+
+ const escaped=escapeHTML(message);
+ const firstLine=message.split("\n")[0];
+ const highlighted=escapeHTML(firstLine).replace(
+  /^(\w+)(\([^)]*\))?(!?:)/,
+  '<span class="type">$1</span><span class="scope">$2</span>$3'
+ );
+
+ $("preview").innerHTML=highlighted+
+  (message.includes("\n")?
+   "\n"+escapeHTML(message.split("\n").slice(1).join("\n")):"");
+ $("notice").textContent="Commit message generated.";
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+$("generate").onclick=generate;
+
+$("copy").onclick=async()=>{
+ if(!currentMessage)return alert("Generate a message first.");
+ try{
+  await navigator.clipboard.writeText(currentMessage);
+  $("notice").textContent="Copied to clipboard!";
+ }catch{
+  $("notice").textContent="Clipboard permission unavailable. Copy from the preview manually.";
+ }
+};
+
+$("save").onclick=()=>{
+ if(!currentMessage)return alert("Generate a message first.");
+ if(history.some(x=>x.message===currentMessage))
+  return $("notice").textContent="This message is already saved.";
+
+ history.unshift({
+  id:crypto.randomUUID(),
+  message:currentMessage,
+  date:new Date().toLocaleString()
+ });
+ history=history.slice(0,100);
+ persist();
+ renderHistory();
+ $("notice").textContent="Saved to history.";
+};
+
+function persist(){
+ localStorage.setItem("commitcraft_history",JSON.stringify(history));
+}
+
+function renderHistory(){
+ $("historyList").innerHTML=history.length?history.map(x=>`
+  <div class="history-item">
+   <div class="history-message">
+    ${escapeHTML(x.message)}
+    <div class="muted" style="margin-top:5px">${escapeHTML(x.date)}</div>
+   </div>
+   <button onclick="copyHistory('${x.id}')">Copy</button>
+   <button onclick="deleteHistory('${x.id}')">×</button>
+  </div>
+ `).join(""):'<div class="muted" style="padding:25px 0">No saved commits yet.</div>';
+}
+
+async function copyHistory(id){
+ const x=history.find(item=>item.id===id);
+ if(!x)return;
+ try{
+  await navigator.clipboard.writeText(x.message);
+  $("notice").textContent="Historical commit copied.";
+ }catch{
+  $("notice").textContent="Clipboard unavailable.";
+ }
+}
+
+function deleteHistory(id){
+ history=history.filter(x=>x.id!==id);
+ persist();renderHistory();
+}
+
+$("reset").onclick=()=>{
+ ["scope","description","details","breakingText"].forEach(id=>$(id).value="");
+ $("type").value="feat";
+ $("breaking").value="no";
+ currentMessage="";
+ $("preview").textContent="Your commit message will appear here...";
+ $("notice").textContent="Form reset.";
+};
+
+$("export").onclick=()=>{
+ const blob=new Blob([JSON.stringify(history,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="commitcraft-history.json";a.click();
+ URL.revokeObjectURL(url);
+};
+
+$("clear").onclick=()=>{
+ if(!confirm("Delete all saved commit messages?"))return;
+ history=[];
+ persist();renderHistory();
+};
+
+renderHistory();
+</script>
+</body>
+</html>
