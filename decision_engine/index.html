@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DECISION ENGINE</title>
+<style>
+:root {
+  --bg:#0b0e14;--panel:#141a24;--panel2:#1d2634;
+  --line:#2b3747;--text:#edf2fa;--muted:#8b98ad;
+  --accent:#a78bfa;--green:#72d6a0;--yellow:#f4c96b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:22px 6%;border-bottom:1px solid var(--line);
+display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;letter-spacing:2px}
+.logo span{color:var(--accent)}
+main{max-width:1100px;margin:auto;padding:35px 5%}
+h1{font-size:clamp(30px,5vw,45px);margin:8px 0}
+h2{font-size:17px;margin:0 0 18px}
+p,.muted{font-size:12px;color:var(--muted)}
+button{background:var(--panel2);color:var(--text);
+border:1px solid var(--line);padding:10px 13px;
+border-radius:8px;cursor:pointer;font-size:12px}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#171226;border:0;font-weight:800}
+input{width:100%;background:var(--panel2);border:1px solid var(--line);
+color:var(--text);padding:11px;border-radius:8px;outline:none}
+input:focus{border-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);
+border-radius:13px;padding:20px;margin-bottom:17px}
+.top{display:flex;justify-content:space-between;align-items:end;
+gap:15px;flex-wrap:wrap;margin-bottom:25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.field{margin-bottom:13px}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:7px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list-item{background:var(--panel2);padding:12px;border-radius:8px;
+display:flex;align-items:center;gap:10px}
+.list-item span{flex:1;font-size:13px;overflow-wrap:anywhere}
+.list-item button{padding:6px 9px}
+.criterion{display:grid;grid-template-columns:1fr 100px auto;
+gap:8px;align-items:center;margin:9px 0}
+.criterion input{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:12px 9px;border-bottom:1px solid var(--line);
+text-align:left}
+th{color:var(--muted);font-weight:500}
+td input{width:65px;padding:8px;text-align:center}
+.table-wrap{overflow-x:auto}
+.score{color:var(--green);font-weight:800}
+.result{display:flex;align-items:center;gap:12px;padding:13px 0;
+border-bottom:1px solid var(--line)}
+.rank{width:32px;height:32px;border-radius:9px;background:var(--panel2);
+display:grid;place-items:center;color:var(--accent);font-weight:800}
+.result-info{flex:1;min-width:0}
+.result-info strong{font-size:13px}
+.track{height:6px;background:var(--panel2);border-radius:10px;margin-top:8px;overflow:hidden}
+.bar{height:100%;background:var(--accent)}
+.big-score{font-size:22px;color:var(--green);font-weight:900}
+.notice{color:var(--green);font-size:11px;min-height:16px;margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:22px;text-align:center;color:var(--muted);font-size:12px}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.criterion{grid-template-columns:1fr 85px auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">DECISION<span>//ENGINE</span></div>
+  <div class="muted">THINK CLEARER. CHOOSE BETTER.</div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <div class="muted">PERSONAL DECISION ANALYSIS</div>
+      <h1>Less guessing.<br><span style="color:var(--accent)">More clarity.</span></h1>
+      <p>Compare your options using criteria that actually matter.</p>
+    </div>
+    <div class="actions">
+      <button id="save">Save session</button>
+      <button id="export" class="primary">Export report ↓</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>01 / Your decision</h2>
+    <div class="field">
+      <label>WHAT ARE YOU TRYING TO DECIDE?</label>
+      <input id="decision" placeholder="e.g. Which programming language should I learn next?">
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>02 / Your options</h2>
+      <div class="row">
+        <input id="optionInput" placeholder="Enter an option">
+        <button class="primary" id="addOption">Add</button>
+      </div>
+      <div class="list" id="optionList" style="margin-top:14px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>03 / Evaluation criteria</h2>
+      <p>Weight determines how important each criterion is. Use values from 1 to 10.</p>
+      <div class="criterion">
+        <input id="criterionInput" placeholder="e.g. Learning resources">
+        <input id="weightInput" type="number" min="1" max="10" value="5">
+        <button id="addCriterion">Add</button>
+      </div>
+      <div id="criterionList"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>04 / Score your options</h2>
+    <p>Give each option a score from 1 (poor) to 10 (excellent) for every criterion.</p>
+    <div class="table-wrap" id="scoreTable">
+      <div class="empty">Add at least one option and one criterion.</div>
+    </div>
+    <div class="notice" id="notice"></div>
+  </section>
+
+  <section class="panel">
+    <h2>05 / Results and ranking</h2>
+    <p>Scores are weighted by importance and normalized to a score out of 100.</p>
+    <div id="results"><div class="empty">Your ranking will appear here.</div></div>
+    <p id="recommendation" style="margin-top:15px"></p>
+  </section>
+
+  <section class="panel">
+    <h2>06 / Saved decisions</h2>
+    <div id="savedList"><div class="empty">No saved sessions yet.</div></div>
+  </section>
+</main>
+<footer>DECISION ENGINE / A TOOL FOR STRUCTURED THINKING</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let options=[];
+let criteria=[];
+let scores={};
+let saved=JSON.parse(localStorage.getItem("decision_engine_saved")||"[]");
+
+function id(){return crypto.randomUUID()}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function addOption(){
+ const name=$("optionInput").value.trim();
+ if(!name)return;
+ if(options.some(x=>x.name.toLowerCase()===name.toLowerCase()))
+  return alert("This option already exists.");
+ options.push({id:id(),name});
+ $("optionInput").value="";
+ render();
+}
+
+function addCriterion(){
+ const name=$("criterionInput").value.trim();
+ const weight=Number($("weightInput").value);
+ if(!name)return;
+ if(!Number.isInteger(weight)||weight<1||weight>10)
+  return alert("Weight must be between 1 and 10.");
+ if(criteria.some(x=>x.name.toLowerCase()===name.toLowerCase()))
+  return alert("This criterion already exists.");
+ criteria.push({id:id(),name,weight});
+ $("criterionInput").value="";
+ render();
+}
+
+function removeOption(key){
+ options=options.filter(x=>x.id!==key);
+ delete scores[key];
+ render();
+}
+
+function removeCriterion(key){
+ criteria=criteria.filter(x=>x.id!==key);
+ Object.values(scores).forEach(row=>delete row[key]);
+ render();
+}
+
+function updateScore(optionId,criterionId,value){
+ const score=Number(value);
+ if(!Number.isInteger(score)||score<1||score>10)return;
+ if(!scores[optionId])scores[optionId]={};
+ scores[optionId][criterionId]=score;
+ renderResults();
+}
+
+function calculate(){
+ const totalWeight=criteria.reduce((sum,c)=>sum+c.weight,0);
+ if(!totalWeight)return [];
+ return options.map(option=>{
+  let weighted=0;
+  criteria.forEach(c=>{
+   const value=scores[option.id]?.[c.id]||0;
+   weighted+=value*c.weight;
+  });
+  return {
+   ...option,
+   score:weighted/totalWeight,
+   complete:criteria.every(c=>scores[option.id]?.[c.id])
+  };
+ }).sort((a,b)=>b.score-a.score);
+}
+
+function render(){
+ $("optionList").innerHTML=options.length?options.map(x=>`
+  <div class="list-item"><span>${escapeHTML(x.name)}</span>
+  <button onclick="removeOption('${x.id}')">×</button></div>
+ `).join(""):'<div class="empty">No options added.</div>';
+
+ $("criterionList").innerHTML=criteria.length?criteria.map(c=>`
+  <div class="list-item">
+   <span>${escapeHTML(c.name)} <small class="muted">· Weight ${c.weight}/10</small></span>
+   <button onclick="removeCriterion('${c.id}')">×</button>
+  </div>
+ `).join(""):'<div class="empty">No criteria added.</div>';
+
+ renderTable();
+ renderResults();
+}
+
+function renderTable(){
+ if(!options.length||!criteria.length){
+  $("scoreTable").innerHTML='<div class="empty">Add at least one option and one criterion.</div>';
+  return;
+ }
+
+ $("scoreTable").innerHTML=`
+ <table>
+  <thead><tr><th>OPTION</th>${criteria.map(c=>`<th>${escapeHTML(c.name)}<br><small>Weight ${c.weight}</small></th>`).join("")}</tr></thead>
+  <tbody>${options.map(o=>`
+   <tr><td>${escapeHTML(o.name)}</td>
+   ${criteria.map(c=>`
+    <td><input type="number" min="1" max="10"
+     value="${scores[o.id]?.[c.id]||""}"
+     placeholder="1–10"
+     onchange="updateScore('${o.id}','${c.id}',this.value)"></td>
+   `).join("")}
+   </tr>
+  `).join("")}</tbody>
+ </table>`;
+}
+
+function renderResults(){
+ if(!options.length||!criteria.length){
+  $("results").innerHTML='<div class="empty">Add options and criteria to begin.</div>';
+  $("recommendation").textContent="";
+  return;
+ }
+
+ const ranking=calculate();
+ const ready=ranking.filter(x=>x.complete);
+ if(!ready.length){
+  $("results").innerHTML='<div class="empty">Score your options to see the ranking.</div>';
+  $("recommendation").textContent="Fill in all scores to calculate a complete ranking.";
+  return;
+ }
+
+ $("results").innerHTML=ranking.map((x,index)=>`
+  <div class="result">
+   <div class="rank">${index+1}</div>
+   <div class="result-info">
+    <strong>${escapeHTML(x.name)}</strong>
+    <div class="track"><div class="bar" style="width:${x.score*10}%"></div></div>
+    ${!x.complete?'<small class="muted">Incomplete scores</small>':''}
+   </div>
+   <div class="big-score">${x.score.toFixed(1)}</div>
+  </div>
+ `).join("");
+
+ $("recommendation").textContent=ready.length===options.length?
+  `Highest weighted score: ${ready[0].name}. This is a scoring result, not an automatic decision.`:
+  "Some options still have missing scores. Complete them for a fair comparison.";
+}
+
+function snapshot(){
+ return {
+  decision:$("decision").value,
+  options:JSON.parse(JSON.stringify(options)),
+  criteria:JSON.parse(JSON.stringify(criteria)),
+  scores:JSON.parse(JSON.stringify(scores))
+ };
+}
+
+function load(data){
+ $("decision").value=data.decision||"";
+ options=data.options||[];
+ criteria=data.criteria||[];
+ scores=data.scores||{};
+ render();
+}
+
+function persist(){
+ localStorage.setItem("decision_engine_saved",JSON.stringify(saved));
+}
+
+$("addOption").onclick=addOption;
+$("optionInput").addEventListener("keydown",e=>{if(e.key==="Enter")addOption()});
+$("addCriterion").onclick=addCriterion;
+$("criterionInput").addEventListener("keydown",e=>{if(e.key==="Enter")addCriterion()});
+
+$("save").onclick=()=>{
+ if(!options.length||!criteria.length)return alert("Add options and criteria first.");
+ const data=snapshot();
+ data.id=id();
+ data.date=new Date().toLocaleString();
+ saved.unshift(data);
+ saved=saved.slice(0,30);
+ persist();
+ renderSaved();
+ $("notice").textContent="Decision session saved.";
+};
+
+function renderSaved(){
+ $("savedList").innerHTML=saved.length?saved.map(x=>`
+  <div class="list-item">
+   <span>${escapeHTML(x.decision||"Untitled decision")}
+   <small class="muted" style="display:block;margin-top:5px">${escapeHTML(x.date||"")}</small></span>
+   <button onclick="loadSaved('${x.id}')">Open</button>
+   <button onclick="deleteSaved('${x.id}')">×</button>
+  </div>
+ `).join(""):'<div class="empty">No saved sessions yet.</div>';
+}
+
+function loadSaved(key){
+ const item=saved.find(x=>x.id===key);
+ if(item)load(item);
+}
+
+function deleteSaved(key){
+ saved=saved.filter(x=>x.id!==key);
+ persist();renderSaved();
+}
+
+$("export").onclick=()=>{
+ if(!options.length||!criteria.length)return alert("Create a decision first.");
+ const data=snapshot();
+ const ranking=calculate();
+ const lines=[
+  "DECISION ENGINE REPORT",
+  "Decision: "+data.decision,
+  "",
+  "RANKING",
+  ...ranking.map((x,i)=>`${i+1}. ${x.name}: ${x.score.toFixed(2)}/10`),
+  "",
+  "CRITERIA",
+  ...criteria.map(c=>`${c.name}: weight ${c.weight}/10`),
+  "",
+  "SCORES",
+  ...options.map(o=>o.name+": "+criteria.map(c=>
+   `${c.name}=${scores[o.id]?.[c.id]||"Not scored"}`
+  ).join(", "))
+ ];
+ const blob=new Blob([lines.join("\n")],{type:"text/plain"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="decision-report.txt";a.click();
+ URL.revokeObjectURL(url);
+};
+
+render();
+renderSaved();
+</script>
+</body>
+</html>
