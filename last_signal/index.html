@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE LAST SIGNAL</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="scanlines"></div>
+
+    <main class="game">
+        <header>
+            <div class="brand">◉ THE LAST SIGNAL</div>
+            <div class="status">
+                <span class="dot"></span> SIGNAL ACTIVE
+            </div>
+        </header>
+
+        <section class="screen">
+            <div class="top-info">
+                <span id="location">SECTOR 09</span>
+                <span id="clock">03:17 AM</span>
+            </div>
+
+            <div class="chapter">
+                <p id="chapter">EPISODE 01</p>
+                <h1 id="title">THE INCIDENT</h1>
+                <div class="line"></div>
+            </div>
+
+            <div id="story" class="story"></div>
+
+            <div id="choices" class="choices"></div>
+
+            <div class="footer">
+                <span id="save-status">LOCAL SAVE ENABLED</span>
+                <button id="reset">RESET GAME</button>
+            </div>
+        </section>
+
+        <footer class="bottom">
+            CLASSIFIED // PROJECT LAZARUS // 2041
+        </footer>
+    </main>
+
+    <script src="game.js"></script>
+</body>
+</html>
