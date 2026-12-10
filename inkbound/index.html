@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INKBOUND — Light Puzzle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">A GAME OF LIGHT & LOGIC</p>
+        <h1>INKBOUND<span>.</span></h1>
+      </div>
+      <div class="level-info">
+        <span>CHAPTER</span>
+        <strong id="level">01 / 05</strong>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="toolbar">
+        <span id="message">CONNECT THE LIGHT TO THE CRYSTAL</span>
+        <span>MOVES: <b id="moves">0</b></span>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="board" width="560" height="560"></canvas>
+      </div>
+
+      <div class="controls">
+        <button id="undo">↶ UNDO</button>
+        <button id="restart">↻ RESTART</button>
+        <button id="next" disabled>NEXT LEVEL →</button>
+      </div>
+
+      <p class="hint" id="hint">
+        Click a mirror to rotate it. Guide the beam into the crystal.
+      </p>
+    </section>
+
+    <footer>INKBOUND // EXPERIMENT 001</footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
