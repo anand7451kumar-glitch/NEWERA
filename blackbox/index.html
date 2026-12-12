@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLACKBOX — Flight 702</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">AVIATION INCIDENT AUTHORITY</p>
+        <h1>BLACKBOX<span>//</span></h1>
+      </div>
+      <div class="case">
+        <span>CASE NUMBER</span>
+        <strong>FL-702</strong>
+      </div>
+    </header>
+
+    <section class="briefing">
+      <div class="warning">● CLASSIFIED INVESTIGATION</div>
+      <h2>THE LAST 90 SECONDS</h2>
+      <p>
+        Flight 702 disappeared from civilian radar.
+        A damaged flight recorder was recovered 36 hours later.
+        You have been assigned to reconstruct the final transmission.
+      </p>
+      <div class="metadata">
+        <span>FLIGHT <b>702</b></span>
+        <span>STATUS <b>UNKNOWN</b></span>
+        <span>RECORDING <b>PARTIAL</b></span>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="recorder">RECORDER</button>
+      <button class="tab" data-tab="audio">AUDIO</button>
+      <button class="tab" data-tab="radar">RADAR</button>
+      <button class="tab" data-tab="report">REPORT</button>
+    </nav>
+
+    <section id="content" class="content"></section>
+
+    <footer>
+      BLACKBOX FORENSICS SYSTEM // AUTHORIZED PERSONNEL ONLY
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
