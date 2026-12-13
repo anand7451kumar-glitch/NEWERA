@@ -1,0 +1,626 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXEL//MOTION</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #101116;
+  color: #f1f1f5;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+header {
+  padding: 22px 6%;
+  border-bottom: 1px solid #292a34;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.logo span { color: #b5ff67; }
+
+header small {
+  color: #858594;
+  letter-spacing: 2px;
+}
+
+main {
+  max-width: 1100px;
+  margin: 35px auto;
+  padding: 0 20px;
+}
+
+h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  margin-bottom: 8px;
+}
+
+.subtitle { color: #9293a1; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 250px;
+  gap: 22px;
+  margin-top: 30px;
+}
+
+.panel {
+  background: #191a22;
+  border: 1px solid #30313c;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.panel-title {
+  font-size: 12px;
+  color: #9697a5;
+  letter-spacing: 2px;
+  margin-bottom: 17px;
+}
+
+.canvas-wrap {
+  background-color: #22232d;
+  background-image:
+    linear-gradient(45deg, #2b2c36 25%, transparent 25%),
+    linear-gradient(-45deg, #2b2c36 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #2b2c36 75%),
+    linear-gradient(-45deg, transparent 75%, #2b2c36 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+canvas {
+  width: min(100%, 480px);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.controls {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 17px;
+}
+
+button {
+  background: #292a35;
+  border: 1px solid #41424e;
+  color: #eeeef3;
+  padding: 10px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: .15s;
+}
+
+button:hover {
+  border-color: #b5ff67;
+  color: #b5ff67;
+}
+
+button.active {
+  background: #b5ff67;
+  color: #101116;
+  border-color: #b5ff67;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 2px solid #454651;
+  padding: 0;
+}
+
+.swatch.selected {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #b5ff67;
+}
+
+.setting {
+  margin-top: 23px;
+}
+
+.setting label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #b6b6c1;
+  margin-bottom: 10px;
+}
+
+.frame-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 5px 2px 12px;
+  margin-top: 12px;
+}
+
+.frame {
+  min-width: 75px;
+  padding: 7px;
+  text-align: center;
+}
+
+.frame canvas {
+  width: 58px;
+  display: block;
+  margin: 0 auto 7px;
+  border: 1px solid #555663;
+  border-radius: 4px;
+}
+
+.frame.selected {
+  border-color: #b5ff67;
+  color: #b5ff67;
+}
+
+.frame span { font-size: 11px; }
+
+.status {
+  color: #9293a1;
+  font-size: 12px;
+  margin-top: 15px;
+}
+
+.export {
+  background: #b5ff67;
+  color: #111;
+  font-weight: bold;
+  border-color: #b5ff67;
+}
+
+.export:hover {
+  background: #d0ff9f;
+  color: #111;
+}
+
+footer {
+  color: #646572;
+  font-size: 11px;
+  text-align: center;
+  padding: 35px 10px;
+}
+
+@media(max-width: 720px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">PIXEL<span>//</span>MOTION</div>
+  <small>FRAME ANIMATION STUDIO</small>
+</header>
+
+<main>
+  <h1>Make pixels move.</h1>
+  <p class="subtitle">One frame at a time. Your imagination does the rest.</p>
+
+  <div class="workspace">
+
+    <section class="panel">
+      <div class="panel-title">01 — CANVAS / 16 × 16</div>
+
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="320" height="320"></canvas>
+      </div>
+
+      <div class="controls">
+        <button id="drawBtn" class="active">✎ Draw</button>
+        <button id="eraseBtn">⌫ Eraser</button>
+        <button id="undoBtn">↶ Undo</button>
+        <button id="clearBtn">Clear frame</button>
+      </div>
+
+      <div class="setting">
+        <label>
+          <span>GRID LINES</span>
+          <span id="gridLabel">ON</span>
+        </label>
+        <input id="gridToggle" type="checkbox" checked>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-title">02 — COLOR PALETTE</div>
+      <div class="palette" id="palette"></div>
+
+      <div class="setting">
+        <label>
+          <span>ANIMATION SPEED</span>
+          <span id="speedLabel">5 FPS</span>
+        </label>
+        <input id="speed" type="range" min="1" max="12" value="5">
+      </div>
+
+      <div class="setting">
+        <label>
+          <span>ONION SKIN</span>
+          <span id="onionLabel">OFF</span>
+        </label>
+        <input id="onion" type="checkbox">
+      </div>
+
+      <div class="controls">
+        <button id="playBtn" class="active">▶ Play</button>
+        <button id="stopBtn">■ Stop</button>
+      </div>
+
+      <div class="controls">
+        <button id="addBtn">＋ New frame</button>
+        <button id="duplicateBtn">▣ Duplicate</button>
+        <button id="deleteBtn">✕ Delete</button>
+      </div>
+
+      <div class="controls">
+        <button id="exportBtn" class="export">↓ Export sprite sheet</button>
+      </div>
+
+      <p class="status" id="status">Frame 1 ready.</p>
+    </aside>
+
+  </div>
+
+  <section class="panel" style="margin-top:22px">
+    <div class="panel-title">03 — TIMELINE</div>
+    <div class="frame-list" id="frameList"></div>
+  </section>
+</main>
+
+<footer>PIXEL//MOTION — CREATE SOMETHING THAT MOVES.</footer>
+
+<script>
+const SIZE = 16;
+const PIXEL = 20;
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const colors = [
+  "#ffffff", "#111111", "#ff595e", "#ff924c", "#ffca3a",
+  "#c5f56a", "#52d681", "#00c2a8", "#36a3ff", "#4361ee",
+  "#9b5de5", "#f15bb5", "#8d6e63", "#aaaaaa", "#454545"
+];
+
+let frames = [makeFrame()];
+let current = 0;
+let selectedColor = colors[2];
+let erasing = false;
+let drawing = false;
+let playing = false;
+let playTimer = null;
+let showGrid = true;
+let onionSkin = false;
+let undoStack = [];
+
+function makeFrame() {
+  return Array(SIZE * SIZE).fill(null);
+}
+
+function remember() {
+  undoStack.push([...frames[current]]);
+  if (undoStack.length > 30) undoStack.shift();
+}
+
+function stopPlayback() {
+  playing = false;
+  clearInterval(playTimer);
+  document.getElementById("playBtn").classList.add("active");
+  document.getElementById("status").textContent =
+    `Frame ${current + 1} ready.`;
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (onionSkin && current > 0) {
+    frames[current - 1].forEach((color, index) => {
+      if (!color) return;
+      const x = (index % SIZE) * PIXEL;
+      const y = Math.floor(index / SIZE) * PIXEL;
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, PIXEL, PIXEL);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  frames[current].forEach((color, index) => {
+    if (!color) return;
+    const x = (index % SIZE) * PIXEL;
+    const y = Math.floor(index / SIZE) * PIXEL;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, PIXEL, PIXEL);
+  });
+
+  if (showGrid) {
+    ctx.strokeStyle = "rgba(150,150,170,.25)";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= SIZE; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * PIXEL, 0);
+      ctx.lineTo(i * PIXEL, canvas.height);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, i * PIXEL);
+      ctx.lineTo(canvas.width, i * PIXEL);
+      ctx.stroke();
+    }
+  }
+
+  document.getElementById("status").textContent =
+    `Frame ${current + 1} of ${frames.length}`;
+}
+
+function paint(event) {
+  if (!drawing || playing) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left) / rect.width * SIZE);
+  const y = Math.floor((event.clientY - rect.top) / rect.height * SIZE);
+
+  if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) return;
+
+  const index = y * SIZE + x;
+  const color = erasing ? null : selectedColor;
+
+  if (frames[current][index] === color) return;
+
+  frames[current][index] = color;
+  render();
+  renderTimeline();
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (playing) stopPlayback();
+  drawing = true;
+  remember();
+  canvas.setPointerCapture(event.pointerId);
+  paint(event);
+});
+
+canvas.addEventListener("pointermove", paint);
+
+canvas.addEventListener("pointerup", () => drawing = false);
+canvas.addEventListener("pointercancel", () => drawing = false);
+
+function renderPalette() {
+  const palette = document.getElementById("palette");
+  palette.innerHTML = "";
+
+  colors.forEach(color => {
+    const button = document.createElement("button");
+    button.className = "swatch";
+    button.style.background = color;
+    button.title = color;
+
+    if (color === selectedColor) button.classList.add("selected");
+
+    button.onclick = () => {
+      selectedColor = color;
+      erasing = false;
+      document.getElementById("drawBtn").classList.add("active");
+      document.getElementById("eraseBtn").classList.remove("active");
+      renderPalette();
+    };
+
+    palette.appendChild(button);
+  });
+}
+
+function renderTimeline() {
+  const list = document.getElementById("frameList");
+  list.innerHTML = "";
+
+  frames.forEach((frame, index) => {
+    const button = document.createElement("button");
+    button.className = "frame" + (index === current ? " selected" : "");
+
+    const preview = document.createElement("canvas");
+    preview.width = 64;
+    preview.height = 64;
+
+    const previewCtx = preview.getContext("2d");
+
+    frame.forEach((color, pixelIndex) => {
+      if (!color) return;
+      previewCtx.fillStyle = color;
+      previewCtx.fillRect(
+        (pixelIndex % SIZE) * 4,
+        Math.floor(pixelIndex / SIZE) * 4,
+        4, 4
+      );
+    });
+
+    const label = document.createElement("span");
+    label.textContent = `FRAME ${index + 1}`;
+
+    button.appendChild(preview);
+    button.appendChild(label);
+
+    button.onclick = () => {
+      stopPlayback();
+      current = index;
+      render();
+      renderTimeline();
+    };
+
+    list.appendChild(button);
+  });
+}
+
+document.getElementById("drawBtn").onclick = () => {
+  erasing = false;
+  document.getElementById("drawBtn").classList.add("active");
+  document.getElementById("eraseBtn").classList.remove("active");
+};
+
+document.getElementById("eraseBtn").onclick = () => {
+  erasing = true;
+  document.getElementById("eraseBtn").classList.add("active");
+  document.getElementById("drawBtn").classList.remove("active");
+};
+
+document.getElementById("undoBtn").onclick = () => {
+  if (!undoStack.length) return;
+  frames[current] = undoStack.pop();
+  render();
+  renderTimeline();
+};
+
+document.getElementById("clearBtn").onclick = () => {
+  if (!confirm("Clear this frame?")) return;
+  remember();
+  frames[current] = makeFrame();
+  render();
+  renderTimeline();
+};
+
+document.getElementById("addBtn").onclick = () => {
+  stopPlayback();
+  frames.splice(current + 1, 0, makeFrame());
+  current++;
+  undoStack = [];
+  render();
+  renderTimeline();
+};
+
+document.getElementById("duplicateBtn").onclick = () => {
+  stopPlayback();
+  frames.splice(current + 1, 0, [...frames[current]]);
+  current++;
+  undoStack = [];
+  render();
+  renderTimeline();
+};
+
+document.getElementById("deleteBtn").onclick = () => {
+  if (frames.length === 1) {
+    alert("You need at least one frame.");
+    return;
+  }
+
+  stopPlayback();
+  frames.splice(current, 1);
+  current = Math.min(current, frames.length - 1);
+  undoStack = [];
+  render();
+  renderTimeline();
+};
+
+document.getElementById("speed").oninput = event => {
+  document.getElementById("speedLabel").textContent =
+    `${event.target.value} FPS`;
+
+  if (playing) startPlayback();
+};
+
+function startPlayback() {
+  clearInterval(playTimer);
+  playing = true;
+  document.getElementById("playBtn").classList.remove("active");
+
+  const fps = Number(document.getElementById("speed").value);
+
+  playTimer = setInterval(() => {
+    current = (current + 1) % frames.length;
+    render();
+    renderTimeline();
+  }, 1000 / fps);
+}
+
+document.getElementById("playBtn").onclick = startPlayback;
+document.getElementById("stopBtn").onclick = stopPlayback;
+
+document.getElementById("gridToggle").onchange = event => {
+  showGrid = event.target.checked;
+  document.getElementById("gridLabel").textContent =
+    showGrid ? "ON" : "OFF";
+  render();
+};
+
+document.getElementById("onion").onchange = event => {
+  onionSkin = event.target.checked;
+  document.getElementById("onionLabel").textContent =
+    onionSkin ? "ON" : "OFF";
+  render();
+};
+
+document.getElementById("exportBtn").onclick = () => {
+  stopPlayback();
+
+  const output = document.createElement("canvas");
+  output.width = SIZE * frames.length;
+  output.height = SIZE;
+
+  const out = output.getContext("2d");
+
+  frames.forEach((frame, frameIndex) => {
+    frame.forEach((color, pixelIndex) => {
+      if (!color) return;
+
+      out.fillStyle = color;
+      out.fillRect(
+        frameIndex * SIZE + (pixelIndex % SIZE),
+        Math.floor(pixelIndex / SIZE),
+        1, 1
+      );
+    });
+  });
+
+  const link = document.createElement("a");
+  link.download = "pixel-motion-spritesheet.png";
+  link.href = output.toDataURL("image/png");
+  link.click();
+};
+
+renderPalette();
+render();
+renderTimeline();
+</script>
+
+</body>
+</html>
