@@ -1,0 +1,293 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0d12;
+  color: #f3f4f8;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+header {
+  height: 75px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #252832;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.logo span,
+.intro h1 span {
+  color: #b8ff70;
+}
+
+.live {
+  font-size: 11px;
+  color: #aaa;
+  letter-spacing: 2px;
+}
+
+.live i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #b8ff70;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+main {
+  width: min(1050px, 90%);
+  margin: 65px auto;
+}
+
+.intro > p:first-child {
+  color: #b8ff70;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+.intro h1 {
+  font-size: clamp(42px, 8vw, 76px);
+  margin: 14px 0;
+  letter-spacing: -4px;
+}
+
+.intro > p:last-child {
+  color: #8b8e9a;
+}
+
+.panel,
+.visual-panel {
+  background: #13161e;
+  border: 1px solid #292e3a;
+  border-radius: 13px;
+  padding: 23px;
+  margin-top: 23px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #a5a8b5;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+#engineStatus {
+  color: #b8ff70;
+}
+
+#visualizer {
+  width: 100%;
+  height: 190px;
+  display: block;
+}
+
+.meters {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid #292e3a;
+  padding-top: 17px;
+  font-size: 11px;
+  color: #858999;
+}
+
+.meters b {
+  color: #b8ff70;
+  margin-left: 6px;
+}
+
+.synth-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+label {
+  display: block;
+  color: #8c91a0;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+select,
+input[type="number"] {
+  width: 100%;
+  background: #202530;
+  color: white;
+  border: 1px solid #343b4b;
+  border-radius: 6px;
+  padding: 11px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #b8ff70;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 7px;
+  margin-top: 28px;
+}
+
+.key {
+  height: 80px;
+  border: 1px solid #3a4050;
+  border-radius: 7px;
+  background: #222735;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.key span {
+  display: block;
+  color: #9298a9;
+  font-size: 10px;
+  margin-top: 8px;
+}
+
+.key.active {
+  background: #b8ff70;
+  color: #10150c;
+}
+
+.key.active span {
+  color: #36452a;
+}
+
+.sequencer {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: 65px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.track-name {
+  font-size: 11px;
+  color: #a5a8b5;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 5px;
+}
+
+.step {
+  height: 30px;
+  min-width: 0;
+  border: 1px solid #3b4150;
+  background: #252a37;
+  border-radius: 4px;
+  padding: 0;
+}
+
+.step:nth-child(4n + 1) {
+  border-left: 2px solid #777f90;
+}
+
+.step.on {
+  background: #b8ff70;
+  border-color: #b8ff70;
+}
+
+.step.current {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.beat-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+button {
+  background: #222735;
+  color: #e9ebf0;
+  border: 1px solid #3a4050;
+  border-radius: 6px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+button:hover {
+  border-color: #b8ff70;
+}
+
+button.primary {
+  background: #b8ff70;
+  color: #10150c;
+  border-color: #b8ff70;
+  font-weight: bold;
+}
+
+.tempo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+
+.tempo input {
+  width: 65px;
+}
+
+footer {
+  text-align: center;
+  color: #626878;
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin: 60px 0 25px;
+}
+
+@media(max-width: 650px) {
+  .synth-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .keys {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .steps {
+    gap: 3px;
+  }
+
+  .step {
+    height: 23px;
+  }
+
+  .track {
+    grid-template-columns: 48px 1fr;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+}

@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FREQUENCY — Sound Laboratory</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">FREQUENCY<span>.</span></div>
+    <div class="live"><i></i> AUDIO ENGINE</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p>PERSONAL SOUND LABORATORY / 001</p>
+      <h1>Make some <span>noise.</span></h1>
+      <p>Build rhythms. Shape frequencies. Experiment with sound.</p>
+    </section>
+
+    <section class="visual-panel">
+      <div class="section-head">
+        <span>LIVE FREQUENCY ANALYSIS</span>
+        <span id="engineStatus">ENGINE OFFLINE</span>
+      </div>
+      <canvas id="visualizer"></canvas>
+      <div class="meters">
+        <span>LOW <b id="low">0</b></span>
+        <span>MID <b id="mid">0</b></span>
+        <span>HIGH <b id="high">0</b></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span>01 / SYNTHESIZER</span>
+        <span>KEYBOARD: A S D F G H J K</span>
+      </div>
+      <div class="synth-controls">
+        <div>
+          <label>WAVEFORM</label>
+          <select id="wave">
+            <option value="sine">Sine</option>
+            <option value="square">Square</option>
+            <option value="sawtooth">Sawtooth</option>
+            <option value="triangle">Triangle</option>
+          </select>
+        </div>
+        <div>
+          <label>VOLUME <span id="volumeValue">30%</span></label>
+          <input id="volume" type="range" min="0" max="100" value="30">
+        </div>
+        <div>
+          <label>FILTER <span id="filterValue">1500 Hz</span></label>
+          <input id="filter" type="range" min="100" max="8000" value="1500">
+        </div>
+      </div>
+      <div class="keys" id="keys"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span>02 / BEAT MACHINE</span>
+        <span>16-STEP SEQUENCER</span>
+      </div>
+
+      <div class="sequencer" id="sequencer"></div>
+
+      <div class="beat-controls">
+        <button id="playBeat" class="primary">▶ PLAY BEAT</button>
+        <button id="stopBeat">■ STOP</button>
+        <label class="tempo">BPM <input id="bpm" type="number" min="50" max="200" value="110"></label>
+        <button id="clearBeat">CLEAR</button>
+        <button id="saveBeat">EXPORT PATTERN</button>
+      </div>
+    </section>
+
+    <footer>FREQUENCY / EXPERIMENT WITH SOUND.</footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
