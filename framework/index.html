@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FRAME//BREAK — Director's Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">FRAME<span>//</span>BREAK</div>
+    <div class="top-label">INDEPENDENT FILM STUDIO</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p>DIRECTOR'S WORKSPACE / PROJECT 001</p>
+      <h1>Every frame<br>tells a <em>story.</em></h1>
+    </section>
+
+    <section class="studio">
+      <div class="preview">
+        <div class="film-frame" id="filmFrame">
+          <div class="letterbox top"></div>
+          <div class="scene-content">
+            <div class="scene-location" id="sceneLocation">NEW YORK — 02:13 AM</div>
+            <div class="character" id="character">THE STRANGER</div>
+            <div class="dialogue" id="dialogue">"You weren't supposed to come back."</div>
+            <div class="subtitle" id="subtitle">THE NIGHT NEVER FORGETS.</div>
+          </div>
+          <div class="letterbox bottom"></div>
+        </div>
+        <div class="preview-footer">
+          <span id="sceneNumber">SCENE 01</span>
+          <span id="cameraLabel">WIDE SHOT</span>
+          <span>16:9 / CINEMA</span>
+        </div>
+      </div>
+
+      <aside class="controls">
+        <h2>DIRECTOR'S PANEL</h2>
+
+        <label>SCENE TITLE</label>
+        <input id="locationInput" value="NEW YORK — 02:13 AM">
+
+        <label>CHARACTER</label>
+        <input id="characterInput" value="THE STRANGER">
+
+        <label>DIALOGUE</label>
+        <textarea id="dialogueInput">"You weren't supposed to come back."</textarea>
+
+        <label>SUBTITLE / TAGLINE</label>
+        <input id="subtitleInput" value="THE NIGHT NEVER FORGETS.">
+
+        <label>ENVIRONMENT</label>
+        <select id="environment">
+          <option value="city">Rainy city</option>
+          <option value="desert">Desert sunset</option>
+          <option value="forest">Dark forest</option>
+          <option value="space">Deep space</option>
+          <option value="warehouse">Abandoned warehouse</option>
+          <option value="ocean">Open ocean</option>
+        </select>
+
+        <label>CAMERA ANGLE</label>
+        <select id="camera">
+          <option value="wide">Wide shot</option>
+          <option value="close">Close-up</option>
+          <option value="low">Low angle</option>
+          <option value="overhead">Overhead shot</option>
+        </select>
+
+        <label>LIGHTING</label>
+        <select id="lighting">
+          <option value="dramatic">Dramatic</option>
+          <option value="soft">Soft</option>
+          <option value="cold">Cold blue</option>
+          <option value="warm">Warm amber</option>
+        </select>
+
+        <label>FILM GRAIN</label>
+        <input id="grain" type="range" min="0" max="100" value="35">
+
+        <div class="button-row">
+          <button id="addScene">+ ADD SCENE</button>
+          <button id="deleteScene">DELETE</button>
+        </div>
+        <button id="export" class="export">EXPORT STORYBOARD ↓</button>
+      </aside>
+    </section>
+
+    <section class="storyboard">
+      <div class="storyboard-heading">
+        <h2>YOUR STORYBOARD</h2>
+        <span id="sceneCount">1 SCENE</span>
+      </div>
+      <div id="sceneList" class="scene-list"></div>
+    </section>
+  </main>
+
+  <footer>FRAME//BREAK — DIRECT YOUR OWN REALITY.</footer>
+  <script src="script.js"></script>
+</body>
+</html>
