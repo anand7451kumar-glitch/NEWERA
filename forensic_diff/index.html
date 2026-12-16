@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORENSIC//DIFF</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">FORENSIC<span>//</span>DIFF</div>
+  <div class="tag">LOCAL FILE INVESTIGATION LAB</div>
+</header>
+
+<main>
+  <section class="intro">
+    <p>CASE 001 / FILE INTEGRITY ANALYSIS</p>
+    <h1>Nothing escapes<br><em>comparison.</em></h1>
+    <p>Inspect two versions. Discover every difference.</p>
+  </section>
+
+  <section class="stats">
+    <div><small>ADDED</small><strong id="added">0</strong></div>
+    <div><small>REMOVED</small><strong id="removed">0</strong></div>
+    <div><small>UNCHANGED</small><strong id="same">0</strong></div>
+    <div><small>CHANGED</small><strong id="changed">0</strong></div>
+  </section>
+
+  <section class="editors">
+    <div class="editor">
+      <div class="editor-head">
+        <span>01 / ORIGINAL FILE</span>
+        <label class="file-button">OPEN FILE <input type="file" id="fileA" accept=".txt,.js,.py,.html,.css,.json,.md,.csv,.log,.xml,.yaml,.yml,.sh"></label>
+      </div>
+      <input id="nameA" value="original.txt" aria-label="Original filename">
+      <textarea id="inputA" spellcheck="false" placeholder="Paste original content here..."></textarea>
+    </div>
+
+    <div class="editor">
+      <div class="editor-head">
+        <span>02 / MODIFIED FILE</span>
+        <label class="file-button">OPEN FILE <input type="file" id="fileB" accept=".txt,.js,.py,.html,.css,.json,.md,.csv,.log,.xml,.yaml,.yml,.sh"></label>
+      </div>
+      <input id="nameB" value="modified.txt" aria-label="Modified filename">
+      <textarea id="inputB" spellcheck="false" placeholder="Paste modified content here..."></textarea>
+    </div>
+  </section>
+
+  <section class="actions">
+    <button id="compare" class="primary">RUN COMPARISON →</button>
+    <button id="example">LOAD DEMO CASE</button>
+    <button id="clear">RESET</button>
+    <button id="report">EXPORT REPORT ↓</button>
+  </section>
+
+  <section class="results">
+    <div class="result-head">
+      <h2>INVESTIGATION RESULTS</h2>
+      <span id="status">AWAITING INPUT</span>
+    </div>
+    <div id="output" class="output">
+      <div class="empty">No comparison performed yet.</div>
+    </div>
+  </section>
+
+  <footer>FORENSIC//DIFF — YOUR FILES NEVER LEAVE YOUR BROWSER.</footer>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
