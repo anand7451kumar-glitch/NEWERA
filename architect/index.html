@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRAVITY//ARCHITECT</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#090d14;color:#e9f1ff;
+  font-family:Arial,sans-serif;overflow:hidden
+}
+header{
+  height:65px;padding:0 22px;display:flex;
+  align-items:center;justify-content:space-between;
+  border-bottom:1px solid #263044;background:#101725
+}
+.logo{font-weight:900;letter-spacing:2px}
+.logo span{color:#56e0c0}
+.status{font-size:11px;color:#56e0c0;letter-spacing:2px}
+main{display:flex;height:calc(100vh - 65px)}
+aside{
+  width:245px;min-width:220px;padding:20px;
+  background:#101725;border-right:1px solid #263044;
+  overflow-y:auto
+}
+h3{font-size:11px;color:#8292aa;letter-spacing:2px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tool,button{
+  border:1px solid #34435b;background:#172337;
+  color:#e9f1ff;padding:12px;border-radius:8px;
+  cursor:pointer;font-weight:bold
+}
+.tool:hover,button:hover,.tool.active{
+  border-color:#56e0c0;color:#56e0c0
+}
+.tool{font-size:12px}
+label{display:block;font-size:12px;color:#aab8ce;margin:22px 0 9px}
+input[type=range]{width:100%;accent-color:#56e0c0}
+.value{float:right;color:#56e0c0}
+button{width:100%;margin-top:10px}
+.danger{color:#ff7777}
+.help{font-size:11px;line-height:1.7;color:#8292aa;margin-top:20px}
+.world{flex:1;position:relative;min-width:0}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.hint{
+ position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+ background:#101725dd;border:1px solid #34435b;
+ padding:10px 16px;border-radius:20px;font-size:11px;
+ color:#aab8ce;pointer-events:none;white-space:nowrap
+}
+@media(max-width:650px){
+ aside{width:180px;min-width:180px;padding:12px}
+ .tools{grid-template-columns:1fr}
+ .hint{font-size:9px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">GRAVITY<span>//</span>ARCHITECT</div>
+ <div class="status">● PHYSICS ENGINE ACTIVE</div>
+</header>
+
+<main>
+<aside>
+ <h3>01 / BUILD OBJECTS</h3>
+ <div class="tools">
+  <button class="tool active" data-tool="ball">● BALL</button>
+  <button class="tool" data-tool="box">■ BOX</button>
+  <button class="tool" data-tool="platform">▬ PLATFORM</button>
+  <button class="tool" data-tool="erase">✕ ERASE</button>
+ </div>
+
+ <label>GRAVITY <span class="value" id="gravityValue">0.6</span></label>
+ <input id="gravity" type="range" min="-1" max="1.5" step="0.1" value="0.6">
+
+ <label>BOUNCE <span class="value" id="bounceValue">70%</span></label>
+ <input id="bounce" type="range" min="0" max="100" value="70">
+
+ <label>OBJECT SIZE <span class="value" id="sizeValue">22</span></label>
+ <input id="size" type="range" min="10" max="45" value="22">
+
+ <h3 style="margin-top:28px">02 / WORLD CONTROL</h3>
+ <button id="pause">Ⅱ PAUSE</button>
+ <button id="reset">↻ RESET WORLD</button>
+ <button id="clear" class="danger">CLEAR EVERYTHING</button>
+
+ <div class="help">
+  <b>HOW TO BUILD</b><br>
+  Select an object and click anywhere in the world.<br><br>
+  Drag objects to move them.<br>
+  Place platforms to catch falling objects.<br>
+  Change gravity to experiment.<br><br>
+  <b>TIP:</b> Try negative gravity. Your world can turn upside down.
+ </div>
+</aside>
+
+<section class="world">
+ <canvas id="world"></canvas>
+ <div class="hint">CLICK TO BUILD · DRAG TO MOVE · EXPERIMENT WITH GRAVITY</div>
+</section>
+</main>
+
+<script>
+const canvas = document.getElementById("world");
+const ctx = canvas.getContext("2d");
+
+const gravityInput = document.getElementById("gravity");
+const bounceInput = document.getElementById("bounce");
+const sizeInput = document.getElementById("size");
+
+let W, H;
+let objects = [];
+let tool = "ball";
+let paused = false;
+let dragging = null;
+let previous = {x:0,y:0};
+let particles = [];
+
+function resize(){
+ const rect = canvas.getBoundingClientRect();
+ const oldW = W || rect.width;
+ const oldH = H || rect.height;
+ W = rect.width;
+ H = rect.height;
+ const ratio = window.devicePixelRatio || 1;
+ canvas.width = W * ratio;
+ canvas.height = H * ratio;
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+
+ if(objects.length){
+  objects.forEach(o=>{
+   o.x = o.x / oldW * W;
+   o.y = o.y / oldH * H;
+  });
+ }
+}
+window.addEventListener("resize",resize);
+resize();
+
+document.querySelectorAll(".tool").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".tool").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  tool = button.dataset.tool;
+ });
+});
+
+gravityInput.oninput = ()=>{
+ document.getElementById("gravityValue").textContent =
+ Number(gravityInput.value).toFixed(1);
+};
+bounceInput.oninput = ()=>{
+ document.getElementById("bounceValue").textContent =
+ bounceInput.value+"%";
+};
+sizeInput.oninput = ()=>{
+ document.getElementById("sizeValue").textContent = sizeInput.value;
+};
+
+function createObject(x,y,type=tool){
+ const size = Number(sizeInput.value);
+ if(type==="platform"){
+  objects.push({
+   type,x,y,w:size*3,h:12,static:true,
+   color:"#56e0c0"
+  });
+ }else{
+  objects.push({
+   type,x,y,r:size,
+   vx:0,vy:0,static:false,
+   color:type==="ball"?"#56e0c0":"#a78bfa",
+   rotation:0
+  });
+ }
+}
+
+function position(e){
+ const rect = canvas.getBoundingClientRect();
+ return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+}
+
+function hitTest(x,y,o){
+ if(o.type==="platform"){
+  return Math.abs(x-o.x)<o.w/2+8 &&
+         Math.abs(y-o.y)<o.h/2+8;
+ }
+ return Math.hypot(x-o.x,y-o.y)<o.r+10;
+}
+
+canvas.addEventListener("pointerdown",e=>{
+ const p=position(e);
+
+ for(let i=objects.length-1;i>=0;i--){
+  if(hitTest(p.x,p.y,objects[i])){
+   if(tool==="erase"){
+    objects.splice(i,1);
+    return;
+   }
+   dragging=objects[i];
+   previous=p;
+   canvas.setPointerCapture(e.pointerId);
+   return;
+  }
+ }
+
+ if(tool!=="erase") createObject(p.x,p.y);
+});
+
+canvas.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ const p=position(e);
+ dragging.x=p.x;
+ dragging.y=p.y;
+ dragging.vx=(p.x-previous.x)*0.5;
+ dragging.vy=(p.y-previous.y)*0.5;
+ previous=p;
+});
+
+function stopDrag(){dragging=null}
+canvas.addEventListener("pointerup",stopDrag);
+canvas.addEventListener("pointercancel",stopDrag);
+
+function update(){
+ if(paused)return;
+
+ const g=Number(gravityInput.value)*0.35;
+ const bounce=Number(bounceInput.value)/100;
+
+ for(const o of objects){
+  if(o.static || o===dragging)continue;
+
+  o.vy+=g;
+  o.vx*=0.999;
+  o.vy*=0.999;
+  o.x+=o.vx;
+  o.y+=o.vy;
+
+  if(o.type==="box")o.rotation+=o.vx*0.002;
+
+  // World boundaries
+  if(o.x-o.r<0){
+   o.x=o.r;o.vx=Math.abs(o.vx)*bounce;
+  }
+  if(o.x+o.r>W){
+   o.x=W-o.r;o.vx=-Math.abs(o.vx)*bounce;
+  }
+  if(o.y-o.r<0){
+   o.y=o.r;o.vy=Math.abs(o.vy)*bounce;
+  }
+  if(o.y+o.r>H){
+   o.y=H-o.r;o.vy=-Math.abs(o.vy)*bounce;
+   if(Math.abs(o.vy)<0.5)o.vy=0;
+  }
+
+  // Collisions with platforms
+  for(const p of objects){
+   if(p.type!=="platform" || p===o)continue;
+   const insideX=Math.abs(o.x-p.x)<p.w/2+o.r;
+   const nearY=Math.abs(o.y-p.y)<p.h/2+o.r;
+   if(insideX && nearY && o.vy*g>0){
+    if(g>=0){
+     o.y=p.y-p.h/2-o.r;
+    }else{
+     o.y=p.y+p.h/2+o.r;
+    }
+    o.vy=-o.vy*bounce;
+    o.vx*=0.96;
+   }
+  }
+ }
+
+ // Approximate collisions between moving objects
+ const moving=objects.filter(o=>!o.static);
+ for(let i=0;i<moving.length;i++){
+  for(let j=i+1;j<moving.length;j++){
+   const a=moving[i],b=moving[j];
+   const dx=b.x-a.x,dy=b.y-a.y;
+   const dist=Math.hypot(dx,dy);
+   const min=a.r+b.r;
+   if(dist>0 && dist<min){
+    const nx=dx/dist,ny=dy/dist;
+    const overlap=min-dist;
+    a.x-=nx*overlap/2;
+    a.y-=ny*overlap/2;
+    b.x+=nx*overlap/2;
+    b.y+=ny*overlap/2;
+    const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+    if(relative<0){
+     const impulse=-(1+bounce)*relative/2;
+     a.vx-=impulse*nx;
+     a.vy-=impulse*ny;
+     b.vx+=impulse*nx;
+     b.vy+=impulse*ny;
+    }
+   }
+  }
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="#090d14";
+ ctx.fillRect(0,0,W,H);
+
+ // Grid
+ ctx.strokeStyle="#172337";
+ ctx.lineWidth=1;
+ for(let x=0;x<W;x+=30){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+ }
+ for(let y=0;y<H;y+=30){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+ }
+
+ for(const o of objects){
+  ctx.save();
+  ctx.translate(o.x,o.y);
+  ctx.shadowBlur=16;
+  ctx.shadowColor=o.color;
+  ctx.fillStyle=o.color;
+
+  if(o.type==="ball"){
+   ctx.beginPath();
+   ctx.arc(0,0,o.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.fillStyle="#ffffff66";
+   ctx.beginPath();
+   ctx.arc(-o.r/3,-o.r/3,o.r/4,0,Math.PI*2);
+   ctx.fill();
+  }else if(o.type==="box"){
+   ctx.rotate(o.rotation);
+   ctx.fillRect(-o.r,-o.r,o.r*2,o.r*2);
+   ctx.strokeStyle="#ffffff88";
+   ctx.lineWidth=2;
+   ctx.strokeRect(-o.r,-o.r,o.r*2,o.r*2);
+  }else{
+   ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h);
+  }
+  ctx.restore();
+ }
+}
+
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+
+document.getElementById("pause").onclick=()=>{
+ paused=!paused;
+ document.getElementById("pause").textContent=
+ paused?"▶ RESUME":"Ⅱ PAUSE";
+};
+
+document.getElementById("clear").onclick=()=>{
+ objects=[];
+};
+
+document.getElementById("reset").onclick=()=>{
+ objects=[];
+ gravityInput.value=0.6;
+ gravityInput.dispatchEvent(new Event("input"));
+ paused=false;
+ document.getElementById("pause").textContent="Ⅱ PAUSE";
+};
+
+</script>
+</body>
+</html>
