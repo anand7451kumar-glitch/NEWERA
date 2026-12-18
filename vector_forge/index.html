@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VECTOR//FORGE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e15;color:#e8edf7;font-family:Arial,sans-serif;overflow:hidden}
+header{height:58px;background:#111724;border-bottom:1px solid #293448;display:flex;align-items:center;padding:0 17px;gap:18px}
+.logo{font-weight:900;letter-spacing:2px;font-size:17px}
+.logo span{color:#52e0c1}
+header button,.action{background:#202b3e;border:1px solid #36445b;color:#e8edf7;border-radius:6px;padding:8px 12px;cursor:pointer}
+header button:hover,.action:hover{border-color:#52e0c1;color:#52e0c1}
+.spacer{flex:1}
+.status{font-size:10px;color:#52e0c1;letter-spacing:1px}
+main{height:calc(100vh - 58px);display:grid;grid-template-columns:65px 1fr 245px}
+.toolbar{background:#111724;border-right:1px solid #293448;padding:10px 7px;display:flex;flex-direction:column;gap:8px}
+.tool{height:43px;border:1px solid transparent;background:transparent;color:#a7b3c8;border-radius:7px;cursor:pointer;font-size:17px}
+.tool:hover,.tool.active{background:#203247;color:#52e0c1;border-color:#36566a}
+.workspace{position:relative;overflow:hidden;background-color:#0b0e15;background-image:radial-gradient(#263144 1px,transparent 1px);background-size:20px 20px;display:flex;align-items:center;justify-content:center}
+#artboard{width:min(75%,750px);height:min(75%,650px);background:#fff;box-shadow:0 12px 70px #0009;touch-action:none}
+#artboard svg{width:100%;height:100%;display:block;overflow:visible}
+.inspector{background:#111724;border-left:1px solid #293448;padding:17px;overflow-y:auto}
+h3{font-size:10px;letter-spacing:2px;color:#8190a8;margin:7px 0 17px}
+.section{border-bottom:1px solid #293448;padding-bottom:17px;margin-bottom:17px}
+label{display:block;font-size:11px;color:#aab6ca;margin:12px 0 6px}
+input,select{width:100%;background:#1a2536;color:white;border:1px solid #34435b;padding:8px;border-radius:5px}
+input[type=color]{height:36px;padding:3px}
+input[type=range]{padding:0;accent-color:#52e0c1}
+.layers{display:flex;flex-direction:column;gap:5px}
+.layer{display:flex;align-items:center;gap:8px;padding:9px;background:#1a2536;border:1px solid transparent;border-radius:5px;cursor:pointer;font-size:11px}
+.layer.selected{border-color:#52e0c1;color:#52e0c1}
+.layer small{color:#8292aa}
+.row{display:flex;gap:7px}
+.row>*{flex:1}
+.action{width:100%;margin-top:7px}
+.muted{font-size:10px;color:#8292aa;line-height:1.7}
+#empty{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:10px;color:#8292aa;white-space:nowrap;pointer-events:none}
+@media(max-width:700px){
+ main{grid-template-columns:52px 1fr 180px}
+ .inspector{padding:10px}
+ header{gap:7px}.logo{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VECTOR<span>//</span>FORGE</div>
+ <button id="undo">↶</button>
+ <button id="redo">↷</button>
+ <button id="save">SAVE</button>
+ <div class="spacer"></div>
+ <div class="status">● DESIGN ENGINE READY</div>
+ <button id="exportSvg">SVG ↓</button>
+ <button id="exportPng">PNG ↓</button>
+</header>
+
+<main>
+ <nav class="toolbar">
+  <button class="tool active" data-tool="select" title="Select">↖</button>
+  <button class="tool" data-tool="rect" title="Rectangle">▭</button>
+  <button class="tool" data-tool="circle" title="Circle">◯</button>
+  <button class="tool" data-tool="line" title="Line">／</button>
+  <button class="tool" data-tool="text" title="Text">T</button>
+  <button class="tool" data-tool="triangle" title="Triangle">△</button>
+  <button class="tool" data-tool="delete" title="Delete">⌫</button>
+ </nav>
+
+ <section class="workspace">
+  <div id="artboard">
+   <svg id="svg" viewBox="0 0 900 650">
+    <rect width="900" height="650" fill="#ffffff" id="background"/>
+    <g id="objects"></g>
+   </svg>
+  </div>
+  <div id="empty">SELECT A TOOL · CREATE SOMETHING</div>
+ </section>
+
+ <aside class="inspector">
+  <div class="section">
+   <h3>OBJECT PROPERTIES</h3>
+   <div id="properties">
+    <p class="muted">Select an object to edit its properties.</p>
+   </div>
+  </div>
+  <div class="section">
+   <h3>LAYERS</h3>
+   <div class="layers" id="layers"></div>
+   <button class="action" id="front">BRING TO FRONT ↑</button>
+   <button class="action" id="back">SEND TO BACK ↓</button>
+  </div>
+  <div class="section">
+   <h3>CANVAS</h3>
+   <label>Background</label>
+   <input type="color" id="bg" value="#ffffff">
+   <label>Canvas width</label>
+   <input id="canvasWidth" type="number" value="900" min="100" max="3000">
+   <label>Canvas height</label>
+   <input id="canvasHeight" type="number" value="650" min="100" max="3000">
+   <button class="action" id="resizeCanvas">APPLY SIZE</button>
+  </div>
+  <p class="muted">VECTOR//FORGE v1.0<br>SVG RENDERING ENGINE<br>LOCAL DESIGN WORKSPACE</p>
+ </aside>
+</main>
+
+<script>
+const svg=document.getElementById("svg");
+const objects=document.getElementById("objects");
+const layers=document.getElementById("layers");
+const properties=document.getElementById("properties");
+
+let tool="select";
+let selected=null;
+let drawing=null;
+let dragging=false;
+let offset={x:0,y:0};
+let counter=0;
+let history=[];
+let historyIndex=-1;
+
+const NS="http://www.w3.org/2000/svg";
+
+function element(tag,attrs={}){
+ const el=document.createElementNS(NS,tag);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ return el;
+}
+
+function record(){
+ const state=objects.innerHTML;
+ if(history[historyIndex]===state)return;
+ history=history.slice(0,historyIndex+1);
+ history.push(state);
+ if(history.length>60)history.shift();
+ historyIndex=history.length-1;
+}
+
+function restore(state){
+ objects.innerHTML=state;
+ selected=null;
+ refresh();
+}
+
+function coords(e){
+ const p=svg.createSVGPoint();
+ p.x=e.clientX;p.y=e.clientY;
+ return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function create(tag,attrs){
+ const el=element(tag,attrs);
+ el.dataset.name=tag+" "+(++counter);
+ el.dataset.id=String(counter);
+ objects.appendChild(el);
+ select(el);
+ return el;
+}
+
+function select(el){
+ selected=el;
+ refresh();
+}
+
+function refresh(){
+ document.querySelectorAll(".tool").forEach(b=>{
+  b.classList.toggle("active",b.dataset.tool===tool);
+ });
+
+ layers.innerHTML="";
+ [...objects.children].reverse().forEach(el=>{
+  const item=document.createElement("div");
+  item.className="layer"+(el===selected?" selected":"");
+  item.innerHTML="<span>◆</span><span>"+el.dataset.name+"</span>";
+  item.onclick=()=>select(el);
+  layers.appendChild(item);
+ });
+
+ if(!selected){
+  properties.innerHTML='<p class="muted">Select an object to edit its properties.</p>';
+  return;
+ }
+
+ const color=selected.getAttribute("fill")||"#000000";
+ const stroke=selected.getAttribute("stroke")||"#000000";
+ const opacity=selected.getAttribute("opacity")||"1";
+
+ properties.innerHTML=`
+ <label>Fill color</label>
+ <input id="fill" type="color" value="${safeColor(color)}">
+ <label>Stroke color</label>
+ <input id="stroke" type="color" value="${safeColor(stroke)}">
+ <label>Opacity <span id="opval">${Math.round(Number(opacity)*100)}%</span></label>
+ <input id="opacity" type="range" min="0" max="100" value="${Number(opacity)*100}">
+ <label>Position X</label>
+ <input id="px" type="number" value="${Math.round(Number(selected.getAttribute("x")||selected.getAttribute("cx")||0))}">
+ <label>Position Y</label>
+ <input id="py" type="number" value="${Math.round(Number(selected.getAttribute("y")||selected.getAttribute("cy")||0))}">
+ <button class="action" id="duplicate">DUPLICATE OBJECT</button>
+ <button class="action" id="remove">DELETE OBJECT</button>
+ `;
+
+ document.getElementById("fill").oninput=e=>{
+  selected.setAttribute("fill",e.target.value);
+ };
+ document.getElementById("stroke").oninput=e=>{
+  selected.setAttribute("stroke",e.target.value);
+  selected.setAttribute("stroke-width","3");
+ };
+ document.getElementById("opacity").oninput=e=>{
+  selected.setAttribute("opacity",e.target.value/100);
+  document.getElementById("opval").textContent=e.target.value+"%";
+ };
+ document.getElementById("px").onchange=e=>{
+  setPosition("x",e.target.value);
+ };
+ document.getElementById("py").onchange=e=>{
+  setPosition("y",e.target.value);
+ };
+ document.getElementById("duplicate").onclick=duplicate;
+ document.getElementById("remove").onclick=removeSelected;
+}
+
+function safeColor(value){
+ if(/^#[0-9a-f]{6}$/i.test(value))return value;
+ return "#000000";
+}
+
+function setPosition(axis,value){
+ if(!selected)return;
+ const tag=selected.tagName;
+ const attr=tag==="circle"?(axis==="x"?"cx":"cy"):axis;
+ selected.setAttribute(attr,value);
+}
+
+function duplicate(){
+ if(!selected)return;
+ const copy=selected.cloneNode(true);
+ copy.dataset.id=String(++counter);
+ copy.dataset.name=selected.dataset.name+" copy";
+ const tag=copy.tagName;
+ const attr=tag==="circle"?"cx":"x";
+ copy.setAttribute(attr,Number(copy.getAttribute(attr)||0)+25);
+ const attr2=tag==="circle"?"cy":"y";
+ copy.setAttribute(attr2,Number(copy.getAttribute(attr2)||0)+25);
+ objects.appendChild(copy);
+ select(copy);record();
+}
+
+function removeSelected(){
+ if(!selected)return;
+ selected.remove();selected=null;refresh();record();
+}
+
+document.querySelectorAll(".tool").forEach(b=>{
+ b.onclick=()=>{
+  tool=b.dataset.tool;
+  refresh();
+ };
+});
+
+svg.addEventListener("pointerdown",e=>{
+ const p=coords(e);
+ const target=e.target.closest("#objects > *");
+
+ if(tool==="delete"){
+  if(target){target.remove();selected=null;record();refresh();}
+  return;
+ }
+
+ if(tool==="select"){
+  if(target){
+   select(target);
+   dragging=true;
+   const tag=target.tagName;
+   const x=Number(target.getAttribute(tag==="circle"?"cx":"x")||0);
+   const y=Number(target.getAttribute(tag==="circle"?"cy":"y")||0);
+   offset={x:p.x-x,y:p.y-y};
+   svg.setPointerCapture(e.pointerId);
+  }else{
+   selected=null;refresh();
+  }
+  return;
+ }
+
+ if(tool==="text"){
+  const value=prompt("Enter your text:");
+  if(value){
+   const el=create("text",{x:p.x,y:p.y,fill:"#151a2b","font-size":42,"font-family":"Arial",stroke:"none"});
+   el.textContent=value;
+   record();
+  }
+  return;
+ }
+
+ const common={fill:"#52cdb4",stroke:"#18283d","stroke-width":3};
+ if(tool==="rect")drawing=create("rect",{x:p.x,y:p.y,width:1,height:1,...common});
+ if(tool==="circle")drawing=create("circle",{cx:p.x,cy:p.y,r:1,...common});
+ if(tool==="line")drawing=create("line",{x1:p.x,y1:p.y,x2:p.x,y2:p.y,fill:"none",stroke:"#18283d","stroke-width":5});
+ if(tool==="triangle")drawing=create("polygon",{points:`${p.x},${p.y} ${p.x},${p.y} ${p.x},${p.y}`,...common});
+ if(drawing)svg.setPointerCapture(e.pointerId);
+});
+
+svg.addEventListener("pointermove",e=>{
+ const p=coords(e);
+
+ if(dragging && selected){
+  const tag=selected.tagName;
+  const x=p.x-offset.x,y=p.y-offset.y;
+  selected.setAttribute(tag==="circle"?"cx":"x",x);
+  selected.setAttribute(tag==="circle"?"cy":"y",y);
+  return;
+ }
+
+ if(!drawing)return;
+
+ if(drawing.tagName==="rect"){
+  const x=Number(drawing.getAttribute("x"));
+  const y=Number(drawing.getAttribute("y"));
+  drawing.setAttribute("x",Math.min(x,p.x));
+  drawing.setAttribute("y",Math.min(y,p.y));
+  drawing.setAttribute("width",Math.abs(p.x-x));
+  drawing.setAttribute("height",Math.abs(p.y-y));
+ }else if(drawing.tagName==="circle"){
+  const cx=Number(drawing.getAttribute("cx"));
+  const cy=Number(drawing.getAttribute("cy"));
+  drawing.setAttribute("r",Math.hypot(p.x-cx,p.y-cy));
+ }else if(drawing.tagName==="line"){
+  drawing.setAttribute("x2",p.x);
+  drawing.setAttribute("y2",p.y);
+ }else if(drawing.tagName==="polygon"){
+  const x=Number(drawing.getAttribute("points").split(" ")[0].split(",")[0]);
+  const y=Number(drawing.getAttribute("points").split(" ")[0].split(",")[1]);
+  drawing.setAttribute("points",`${x},${y} ${p.x},${p.y} ${x-(p.x-x)},${p.y}`);
+ }
+});
+
+function end(){
+ if(dragging){dragging=false;record();refresh();}
+ if(drawing){drawing=null;record();refresh();}
+}
+svg.addEventListener("pointerup",end);
+svg.addEventListener("pointercancel",end);
+
+document.getElementById("undo").onclick=()=>{
+ if(historyIndex>0){historyIndex--;restore(history[historyIndex]);}
+};
+document.getElementById("redo").onclick=()=>{
+ if(historyIndex<history.length-1){historyIndex++;restore(history[historyIndex]);}
+};
+
+document.getElementById("front").onclick=()=>{
+ if(selected){objects.appendChild(selected);record();refresh();}
+};
+document.getElementById("back").onclick=()=>{
+ if(selected){objects.prepend(selected);record();refresh();}
+};
+
+document.getElementById("bg").oninput=e=>{
+ document.getElementById("background").setAttribute("fill",e.target.value);
+};
+
+document.getElementById("resizeCanvas").onclick=()=>{
+ const w=Number(document.getElementById("canvasWidth").value);
+ const h=Number(document.getElementById("canvasHeight").value);
+ if(w<100||h<100||w>3000||h>3000)return alert("Use dimensions between 100 and 3000.");
+ svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+ record();
+};
+
+function download(content,name,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+document.getElementById("exportSvg").onclick=()=>{
+ const copy=svg.cloneNode(true);
+ copy.setAttribute("xmlns",NS);
+ download(new XMLSerializer().serializeToString(copy),"vector-design.svg","image/svg+xml");
+};
+
+document.getElementById("exportPng").onclick=()=>{
+ const copy=svg.cloneNode(true);
+ copy.setAttribute("xmlns",NS);
+ const source=new XMLSerializer().serializeToString(copy);
+ const url=URL.createObjectURL(new Blob([source],{type:"image/svg+xml"}));
+ const img=new Image();
+ img.onload=()=>{
+  const vb=svg.viewBox.baseVal;
+  const canvas=document.createElement("canvas");
+  canvas.width=vb.width*2;canvas.height=vb.height*2;
+  canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+  canvas.toBlob(blob=>{
+   const png=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+   a.href=png;a.download="vector-design.png";a.click();
+   URL.revokeObjectURL(png);URL.revokeObjectURL(url);
+  },"image/png");
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);alert("PNG export failed.");};
+ img.src=url;
+};
+
+document.getElementById("save").onclick=()=>{
+ const project={
+  svg:svg.outerHTML,
+  background:document.getElementById("bg").value
+ };
+ download(JSON.stringify(project,null,2),"vector-project.json","application/json");
+};
+
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("input"))return;
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"){
+  e.preventDefault();document.getElementById("undo").click();
+ }
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="y"){
+  e.preventDefault();document.getElementById("redo").click();
+ }
+ if(e.key==="Delete"||e.key==="Backspace")removeSelected();
+});
+
+record();
+refresh();
+</script>
+</body>
+</html>
