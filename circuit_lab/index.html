@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIRCUIT//LAB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e16;color:#e5efff;font-family:Arial,sans-serif}
+header{height:62px;background:#111a29;border-bottom:1px solid #293b52;display:flex;align-items:center;padding:0 20px;gap:16px}
+.logo{font-size:18px;font-weight:900;letter-spacing:2px}
+.logo span{color:#48e4c2}
+.status{margin-left:auto;color:#48e4c2;font-size:10px;letter-spacing:1px}
+button{cursor:pointer;background:#1b2b40;color:#e5efff;border:1px solid #344963;border-radius:6px;padding:9px 12px}
+button:hover,button.active{border-color:#48e4c2;color:#48e4c2}
+main{height:calc(100vh - 62px);display:grid;grid-template-columns:205px 1fr 240px}
+aside{background:#111a29;padding:15px;overflow:auto}
+.left{border-right:1px solid #293b52}
+.right{border-left:1px solid #293b52}
+h3{font-size:10px;letter-spacing:2px;color:#8b9db7;margin:8px 0 15px}
+.components{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.components button{height:65px;font-size:11px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.components b{font-size:20px}
+.workspace{position:relative;overflow:hidden;background-color:#0b111c;background-image:radial-gradient(#29384d 1px,transparent 1px);background-size:22px 22px}
+#board{width:100%;height:100%;touch-action:none}
+#board text{font-family:Arial,sans-serif;pointer-events:none}
+.node{cursor:grab}
+.node:active{cursor:grabbing}
+label{display:block;font-size:11px;color:#aabbd0;margin:14px 0 7px}
+input{width:100%;accent-color:#48e4c2}
+input[type=number]{background:#1b2b40;color:white;border:1px solid #344963;padding:9px;border-radius:5px}
+.metric{padding:12px;background:#1a283b;border-radius:7px;margin-bottom:9px}
+.metric small{color:#91a2ba;font-size:10px}
+.metric strong{display:block;font-size:21px;margin-top:7px;color:#48e4c2}
+.wiremode{font-size:10px;color:#a9bad0;line-height:1.6;margin-top:15px}
+#message{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#142236;border:1px solid #344963;border-radius:20px;padding:9px 15px;font-size:10px;white-space:nowrap;pointer-events:none}
+.action{width:100%;margin-top:8px}
+@media(max-width:750px){main{grid-template-columns:140px 1fr 170px}.components{grid-template-columns:1fr}.logo{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">CIRCUIT<span>//</span>LAB</div>
+ <button id="wireBtn">⌁ CONNECT</button>
+ <button id="simulate">▶ SIMULATE</button>
+ <div class="status" id="status">● READY</div>
+</header>
+
+<main>
+<aside class="left">
+ <h3>COMPONENT LIBRARY</h3>
+ <div class="components">
+  <button data-type="battery"><b>🔋</b>BATTERY</button>
+  <button data-type="resistor"><b>▰</b>RESISTOR</button>
+  <button data-type="led"><b>●</b>LED</button>
+  <button data-type="switch"><b>⏻</b>SWITCH</button>
+  <button data-type="ground"><b>⏚</b>GROUND</button>
+ </div>
+ <p class="wiremode">Select a component, then click on the board to place it. Select CONNECT and click two components to wire them together.</p>
+ <button class="action" id="clear">CLEAR BOARD</button>
+ <button class="action" id="export">EXPORT CIRCUIT</button>
+</aside>
+
+<section class="workspace">
+ <svg id="board">
+  <g id="wires"></g>
+  <g id="parts"></g>
+ </svg>
+ <div id="message">PLACE COMPONENTS · CONNECT THEM · SIMULATE</div>
+</section>
+
+<aside class="right">
+ <h3>LIVE INSTRUMENTS</h3>
+ <div class="metric"><small>SUPPLY VOLTAGE</small><strong id="voltageRead">9.0 V</strong></div>
+ <div class="metric"><small>CIRCUIT CURRENT</small><strong id="currentRead">0.00 A</strong></div>
+ <div class="metric"><small>TOTAL RESISTANCE</small><strong id="resistanceRead">— Ω</strong></div>
+ <div class="metric"><small>POWER</small><strong id="powerRead">0.00 W</strong></div>
+ <h3>SELECTED COMPONENT</h3>
+ <div id="editor"><p class="wiremode">Select a component to inspect it.</p></div>
+ <h3>EXPERIMENT</h3>
+ <label>Battery voltage</label>
+ <input type="range" min="1" max="24" value="9" id="voltage">
+ <label id="voltageLabel">9 Volts</label>
+</aside>
+</main>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const board=document.getElementById("board");
+const partsLayer=document.getElementById("parts");
+const wiresLayer=document.getElementById("wires");
+const editor=document.getElementById("editor");
+
+let parts=[];
+let wires=[];
+let selected=null;
+let mode="place";
+let placement="battery";
+let running=false;
+let firstWire=null;
+let serial=0;
+let dragging=null;
+let start={x:0,y:0};
+
+function svg(tag,attrs={}){
+ const el=document.createElementNS(NS,tag);
+ Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+ return el;
+}
+
+function point(e){
+ const r=board.getBoundingClientRect();
+ return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+
+function makePart(type,x,y){
+ const defaults={
+  battery:{name:"Battery",value:9},
+  resistor:{name:"Resistor",value:100},
+  led:{name:"LED",value:0},
+  switch:{name:"Switch",value:1},
+  ground:{name:"Ground",value:0}
+ };
+ const p={id:++serial,type,x,y,...defaults[type]};
+ parts.push(p);
+ drawPart(p);
+ select(p);
+}
+
+function drawPart(p){
+ const g=svg("g",{class:"node","data-id":p.id,transform:`translate(${p.x} ${p.y})`});
+ const colors={battery:"#f5c45b",resistor:"#c59cff",led:"#48e4c2",switch:"#70a7ff",ground:"#aabbd0"};
+ const c=colors[p.type];
+ const rect=svg("rect",{x:-37,y:-25,width:74,height:50,rx:8,fill:"#17283b",stroke:c,"stroke-width":2});
+ g.appendChild(rect);
+ const text=svg("text",{x:0,y:5,"text-anchor":"middle",fill:c,"font-size":13,"font-weight":"bold"});
+ text.textContent={battery:"BAT",resistor:"RES",led:"LED",switch:"SW",ground:"GND"}[p.type];
+ g.appendChild(text);
+ const name=svg("text",{x:0,y:43,"text-anchor":"middle",fill:"#a8b9d0","font-size":10});
+ name.textContent=p.name;
+ g.appendChild(name);
+ if(p.type==="led"){
+  const glow=svg("circle",{cx:0,cy:0,r:9,fill:"#48e4c2",opacity:0});
+  glow.classList.add("glow");
+  g.appendChild(glow);
+ }
+ partsLayer.appendChild(g);
+ g.addEventListener("pointerdown",e=>{
+  e.stopPropagation();
+  if(mode==="wire"){connectClick(p);return}
+  if(mode==="delete"){removePart(p);return}
+  select(p);
+  dragging=p;
+  start=point(e);
+  board.setPointerCapture(e.pointerId);
+ });
+}
+
+function select(p){
+ selected=p;
+ editor.innerHTML="";
+ if(!p){
+  editor.innerHTML='<p class="wiremode">Select a component to inspect it.</p>';
+  return;
+ }
+ const title=document.createElement("p");
+ title.textContent=p.name;
+ title.style.color="#48e4c2";
+ editor.appendChild(title);
+ if(["battery","resistor"].includes(p.type)){
+  const label=document.createElement("label");
+  label.textContent=p.type==="battery"?"Voltage (V)":"Resistance (Ω)";
+  const input=document.createElement("input");
+  input.type="number";
+  input.min=0.1;input.max=100000;input.value=p.value;
+  input.onchange=()=>{p.value=Math.max(0.1,Number(input.value)||0.1);simulate()};
+  editor.append(label,input);
+ }
+ if(p.type==="switch"){
+  const button=document.createElement("button");
+  button.className="action";
+  button.textContent=p.value?"SWITCH: ON":"SWITCH: OFF";
+  button.onclick=()=>{p.value=1-p.value;select(p);simulate()};
+  editor.appendChild(button);
+ }
+ const del=document.createElement("button");
+ del.className="action";
+ del.textContent="DELETE COMPONENT";
+ del.onclick=()=>removePart(p);
+ editor.appendChild(del);
+}
+
+function connectClick(p){
+ if(!firstWire){firstWire=p;document.getElementById("message").textContent="Now select the second component.";return}
+ if(firstWire===p){firstWire=null;return}
+ if(wires.some(w=>(w.a===firstWire.id&&w.b===p.id)||(w.b===firstWire.id&&w.a===p.id))){
+  firstWire=null;return;
+ }
+ wires.push({a:firstWire.id,b:p.id});
+ firstWire=null;
+ renderWires();simulate();
+ document.getElementById("message").textContent="Connection created.";
+}
+
+function renderWires(){
+ wiresLayer.innerHTML="";
+ wires.forEach(w=>{
+  const a=parts.find(p=>p.id===w.a);
+  const b=parts.find(p=>p.id===w.b);
+  if(!a||!b)return;
+  wiresLayer.appendChild(svg("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#48e4c2","stroke-width":3,"stroke-linecap":"round"}));
+ });
+}
+
+function removePart(p){
+ parts=parts.filter(x=>x!==p);
+ wires=wires.filter(w=>w.a!==p.id&&w.b!==p.id);
+ partsLayer.querySelector(`[data-id="${p.id}"]`)?.remove();
+ if(selected===p)select(null);
+ renderWires();simulate();
+}
+
+document.querySelectorAll("[data-type]").forEach(b=>{
+ b.onclick=()=>{
+  mode="place";placement=b.dataset.type;
+  document.querySelectorAll("[data-type]").forEach(x=>x.classList.toggle("active",x===b));
+  document.getElementById("message").textContent="Click the board to place "+placement+".";
+ };
+});
+
+document.getElementById("wireBtn").onclick=()=>{
+ mode=mode==="wire"?"place":"wire";
+ firstWire=null;
+ document.getElementById("wireBtn").classList.toggle("active",mode==="wire");
+ document.getElementById("message").textContent=mode==="wire"?"Select two components to connect.":"Placement mode.";
+};
+
+board.addEventListener("pointerdown",e=>{
+ if(e.target.closest(".node"))return;
+ if(mode==="place"){
+  const p=point(e);
+  makePart(placement,p.x,p.y);
+ }
+});
+
+board.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ const p=point(e);
+ dragging.x=p.x;dragging.y=p.y;
+ const g=partsLayer.querySelector(`[data-id="${dragging.id}"]`);
+ g.setAttribute("transform",`translate(${p.x} ${p.y})`);
+ renderWires();
+});
+
+board.addEventListener("pointerup",()=>{dragging=null;simulate()});
+
+function calculate(){
+ const battery=parts.find(p=>p.type==="battery");
+ const resistor=parts.filter(p=>p.type==="resistor");
+ const led=parts.find(p=>p.type==="led");
+ const sw=parts.find(p=>p.type==="switch");
+ const hasGround=parts.some(p=>p.type==="ground");
+ const connected=(a,b)=>wires.some(w=>(w.a===a.id&&w.b===b.id)||(w.a===b.id&&w.b===a.id));
+
+ let valid=!!battery&&!!led&&!!sw&&hasGround;
+ if(valid){
+  const graph=new Map(parts.map(p=>[p.id,[]]));
+  wires.forEach(w=>{
+   graph.get(w.a)?.push(w.b);
+   graph.get(w.b)?.push(w.a);
+  });
+  const visited=new Set([battery.id]);
+  const queue=[battery.id];
+  while(queue.length){
+   const id=queue.shift();
+   for(const next of graph.get(id)||[]){
+    if(!visited.has(next)){visited.add(next);queue.push(next)}
+   }
+  }
+  valid=[led,sw,...resistor].every(p=>visited.has(p.id))&&
+        [...parts.filter(p=>p.type==="ground")].some(p=>visited.has(p.id));
+ }
+ if(!valid||!sw.value)return {valid:false,current:0,resistance:0,power:0};
+
+ const resistance=resistor.reduce((s,p)=>s+p.value,0)||1;
+ const voltage=Number(document.getElementById("voltage").value);
+ const current=voltage/resistance;
+ return {valid:true,current,resistance,power:voltage*current};
+}
+
+function simulate(){
+ const result=calculate();
+ const v=Number(document.getElementById("voltage").value);
+ document.getElementById("voltageRead").textContent=v.toFixed(1)+" V";
+ document.getElementById("currentRead").textContent=result.current.toFixed(3)+" A";
+ document.getElementById("resistanceRead").textContent=result.valid?result.resistance+" Ω":"— Ω";
+ document.getElementById("powerRead").textContent=result.power.toFixed(3)+" W";
+ document.getElementById("status").textContent=result.valid?"● CIRCUIT ACTIVE":"● CIRCUIT INCOMPLETE";
+ document.querySelectorAll(".glow").forEach(g=>g.setAttribute("opacity",result.valid?"0.95":"0"));
+}
+
+document.getElementById("simulate").onclick=()=>{
+ running=!running;
+ document.getElementById("simulate").textContent=running?"■ STOP":"▶ SIMULATE";
+ simulate();
+};
+
+document.getElementById("voltage").oninput=e=>{
+ document.getElementById("voltageLabel").textContent=e.target.value+" Volts";
+ simulate();
+};
+
+document.getElementById("clear").onclick=()=>{
+ parts=[];wires=[];selected=null;firstWire=null;
+ partsLayer.innerHTML="";wiresLayer.innerHTML="";
+ select(null);simulate();
+};
+
+document.getElementById("export").onclick=()=>{
+ const data={title:"CIRCUIT LAB PROJECT",voltage:Number(document.getElementById("voltage").value),components:parts,connections:wires};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="circuit-project.json";a.click();
+ URL.revokeObjectURL(url);
+};
+
+simulate();
+</script>
+</body>
+</html>
