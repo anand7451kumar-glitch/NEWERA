@@ -1,0 +1,415 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRISM//ENGINE</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b12;color:#eaf0fa;
+ font-family:Arial,sans-serif;overflow:hidden
+}
+header{
+ height:62px;background:#111827;border-bottom:1px solid #29364b;
+ display:flex;align-items:center;padding:0 18px;gap:12px
+}
+.logo{font-size:17px;font-weight:900;letter-spacing:2px}
+.logo span{color:#62e5d0}
+.status{margin-left:auto;font-size:10px;color:#62e5d0;letter-spacing:1px}
+button,select{
+ background:#1b293d;color:#eaf0fa;border:1px solid #35455e;
+ padding:9px 12px;border-radius:6px;cursor:pointer
+}
+button:hover{border-color:#62e5d0;color:#62e5d0}
+main{
+ height:calc(100vh - 62px);
+ display:grid;grid-template-columns:225px 1fr 260px
+}
+aside{background:#111827;padding:17px;overflow:auto}
+.left{border-right:1px solid #29364b}
+.right{border-left:1px solid #29364b}
+h3{font-size:10px;color:#8597b0;letter-spacing:2px;margin:8px 0 17px}
+label{display:flex;justify-content:space-between;color:#aebbd0;font-size:11px;margin:19px 0 9px}
+label span{color:#62e5d0}
+input[type=range]{width:100%;accent-color:#62e5d0}
+select{width:100%}
+.action{width:100%;margin-top:9px}
+.visual{
+ position:relative;min-width:0;background:#05070c;overflow:hidden
+}
+canvas{width:100%;height:100%;display:block}
+#overlay{
+ position:absolute;left:16px;bottom:15px;
+ font-size:10px;color:#9aacc2;background:#101827dd;
+ padding:10px 13px;border-radius:7px;pointer-events:none
+}
+.metric{background:#1a283a;border-radius:7px;padding:12px;margin:10px 0}
+.metric small{font-size:10px;color:#93a6bd}
+.metric strong{display:block;font-size:18px;color:#62e5d0;margin-top:6px}
+textarea{
+ width:100%;height:240px;background:#080e18;color:#9ee9dc;
+ border:1px solid #35455e;border-radius:6px;padding:10px;
+ resize:vertical;font:11px/1.5 monospace
+}
+.note{font-size:10px;color:#8497ad;line-height:1.7}
+@media(max-width:800px){
+ main{grid-template-columns:155px 1fr 190px}
+ aside{padding:10px}
+ .logo{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">PRISM<span>//</span>ENGINE</div>
+ <button id="pause">Ⅱ PAUSE</button>
+ <button id="snapshot">↓ PNG</button>
+ <button id="fullscreen">⛶ FULL</button>
+ <div class="status" id="status">● GPU READY</div>
+</header>
+
+<main>
+<aside class="left">
+ <h3>01 / VISUAL ENGINE</h3>
+ <label>Shader preset</label>
+ <select id="preset">
+  <option value="fluid">Liquid dimension</option>
+  <option value="tunnel">Infinite tunnel</option>
+  <option value="nebula">Cosmic nebula</option>
+  <option value="cells">Organic cells</option>
+  <option value="waves">Interference waves</option>
+ </select>
+
+ <label>Animation speed <span id="speedVal">1.0</span></label>
+ <input id="speed" type="range" min="0" max="3" step=".1" value="1">
+
+ <label>Scale <span id="scaleVal">1.0</span></label>
+ <input id="scale" type="range" min=".3" max="3" step=".1" value="1">
+
+ <label>Distortion <span id="distVal">1.0</span></label>
+ <input id="dist" type="range" min="0" max="3" step=".1" value="1">
+
+ <label>Color intensity <span id="colorVal">1.0</span></label>
+ <input id="color" type="range" min=".2" max="2" step=".1" value="1">
+
+ <label>Color palette</label>
+ <select id="palette">
+  <option value="0">Cyber cyan</option>
+  <option value="1">Solar orange</option>
+  <option value="2">Violet dream</option>
+  <option value="3">Emerald</option>
+  <option value="4">Monochrome</option>
+ </select>
+
+ <button class="action" id="random">✦ RANDOMIZE</button>
+ <button class="action" id="reset">↻ RESET</button>
+
+ <p class="note">Move your mouse over the visual to influence the shader. Every frame is calculated by your GPU.</p>
+</aside>
+
+<section class="visual">
+ <canvas id="glcanvas"></canvas>
+ <div id="overlay">REAL-TIME FRAGMENT SHADER · WEBGL</div>
+</section>
+
+<aside class="right">
+ <h3>02 / ENGINE TELEMETRY</h3>
+ <div class="metric"><small>RENDERER</small><strong id="renderer">WebGL</strong></div>
+ <div class="metric"><small>FRAME RATE</small><strong id="fps">— FPS</strong></div>
+ <div class="metric"><small>CANVAS RESOLUTION</small><strong id="resolution">—</strong></div>
+ <div class="metric"><small>ELAPSED TIME</small><strong id="elapsed">0.0 S</strong></div>
+
+ <h3>03 / SHADER SOURCE</h3>
+ <p class="note">Edit the fragment shader and compile your changes. The main rendering loop stays intact.</p>
+ <textarea id="shader" spellcheck="false"></textarea>
+ <button class="action" id="compile">▶ COMPILE SHADER</button>
+ <p class="note" id="compileStatus">Default shader loaded.</p>
+</aside>
+</main>
+
+<script>
+const canvas=document.getElementById("glcanvas");
+const gl=canvas.getContext("webgl",{preserveDrawingBuffer:true,antialias:false});
+const $=id=>document.getElementById(id);
+
+if(!gl){
+ $("status").textContent="WEBGL UNAVAILABLE";
+ alert("WebGL is unavailable in this browser.");
+ throw new Error("WebGL unavailable");
+}
+
+const vertexSource=`
+attribute vec2 position;
+void main(){
+ gl_Position=vec4(position,0.0,1.0);
+}`;
+
+const fragmentSource=`
+precision highp float;
+uniform vec2 resolution;
+uniform vec2 mouse;
+uniform float time;
+uniform float speed;
+uniform float scale;
+uniform float distortion;
+uniform float intensity;
+uniform float palette;
+uniform float mode;
+
+vec3 colorMap(float x){
+ vec3 a=vec3(0.5);
+ vec3 b=vec3(0.5);
+ vec3 c=vec3(1.0);
+ vec3 d=vec3(0.00,0.15,0.35);
+
+ if(palette>0.5 && palette<1.5)
+  d=vec3(0.10,0.35,0.55);
+ else if(palette>1.5 && palette<2.5)
+  d=vec3(0.30,0.10,0.65);
+ else if(palette>2.5 && palette<3.5)
+  d=vec3(0.25,0.55,0.15);
+ else if(palette>3.5)
+  d=vec3(0.0);
+
+ return a+b*cos(6.28318*(c*x+d));
+}
+
+float field(vec2 p){
+ float t=time*speed;
+ vec2 m=mouse/resolution-0.5;
+ p*=scale;
+
+ if(mode<0.5){
+  for(int i=0;i<5;i++){
+   float f=float(i);
+   p.x+=distortion*0.15*sin(p.y*2.0+t*0.6+f);
+   p.y+=distortion*0.15*cos(p.x*2.0-t*0.4+f);
+  }
+  return sin(p.x*3.0+t)+cos(p.y*3.0-t)
+       +sin((p.x+p.y)*2.0+t);
+ }
+
+ if(mode<1.5){
+  float r=length(p);
+  float a=atan(p.y,p.x);
+  return sin(10.0/(r+0.15)-t*2.0+a*3.0*distortion);
+ }
+
+ if(mode<2.5){
+  float r=length(p-m*2.0);
+  return sin(r*7.0-t*1.5)+sin(p.x*3.0+t)*cos(p.y*3.0);
+ }
+
+ if(mode<3.5){
+  return sin(p.x*4.0+sin(p.y*3.0+t)*distortion)
+       +cos(p.y*4.0+sin(p.x*3.0-t)*distortion);
+ }
+
+ return sin(p.x*5.0+t)+sin(p.y*5.0-t)
+      +sin((p.x+p.y)*3.0);
+}
+
+void main(){
+ vec2 uv=(gl_FragCoord.xy-0.5*resolution)/resolution.y;
+ float f=field(uv);
+ float v=0.5+0.5*sin(f*intensity);
+ vec3 col=colorMap(v);
+ float glow=smoothstep(0.0,1.0,v);
+ col*=0.35+glow*1.15;
+ gl_FragColor=vec4(col,1.0);
+}`;
+
+let program=null;
+let uniforms={};
+let paused=false;
+let elapsed=0;
+let last=performance.now();
+let lastFps=last;
+let frames=0;
+let fps=0;
+let mouse={x:0,y:0};
+
+function shader(type,source){
+ const s=gl.createShader(type);
+ gl.shaderSource(s,source);
+ gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){
+  const msg=gl.getShaderInfoLog(s);
+  gl.deleteShader(s);
+  throw new Error(msg);
+ }
+ return s;
+}
+
+function compile(source){
+ try{
+  const vs=shader(gl.VERTEX_SHADER,vertexSource);
+  const fs=shader(gl.FRAGMENT_SHADER,source);
+  const p=gl.createProgram();
+  gl.attachShader(p,vs);
+  gl.attachShader(p,fs);
+  gl.bindAttribLocation(p,0,"position");
+  gl.linkProgram(p);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))
+   throw new Error(gl.getProgramInfoLog(p));
+
+  if(program)gl.deleteProgram(program);
+  program=p;
+  gl.useProgram(program);
+
+  uniforms={};
+  ["resolution","mouse","time","speed","scale","distortion","intensity","palette","mode"]
+  .forEach(name=>uniforms[name]=gl.getUniformLocation(program,name));
+
+  $("compileStatus").textContent="✓ Shader compiled successfully.";
+  $("compileStatus").style.color="#62e5d0";
+  $("status").textContent="● SHADER ACTIVE";
+  return true;
+ }catch(error){
+  $("compileStatus").textContent="ERROR: "+error.message;
+  $("compileStatus").style.color="#ff8585";
+  $("status").textContent="● COMPILE ERROR";
+  return false;
+ }
+}
+
+const buffer=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([
+ -1,-1,1,-1,-1,1,
+ -1,1,1,-1,1,1
+]),gl.STATIC_DRAW);
+
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+
+function resize(){
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ const w=Math.max(1,Math.floor(canvas.clientWidth*dpr));
+ const h=Math.max(1,Math.floor(canvas.clientHeight*dpr));
+ if(canvas.width!==w||canvas.height!==h){
+  canvas.width=w;canvas.height=h;
+  gl.viewport(0,0,w,h);
+ }
+ $("resolution").textContent=w+" × "+h;
+}
+
+function values(){
+ return {
+  speed:Number($("speed").value),
+  scale:Number($("scale").value),
+  distortion:Number($("dist").value),
+  intensity:Number($("color").value),
+  palette:Number($("palette").value),
+  mode:["fluid","tunnel","nebula","cells","waves"].indexOf($("preset").value)
+ };
+}
+
+function render(now){
+ requestAnimationFrame(render);
+ resize();
+ const dt=Math.min((now-last)/1000,0.05);
+ last=now;
+ if(!paused)elapsed+=dt;
+
+ if(program){
+  gl.useProgram(program);
+  const v=values();
+  gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
+  gl.uniform2f(uniforms.mouse,mouse.x,mouse.y);
+  gl.uniform1f(uniforms.time,elapsed);
+  gl.uniform1f(uniforms.speed,v.speed);
+  gl.uniform1f(uniforms.scale,v.scale);
+  gl.uniform1f(uniforms.distortion,v.distortion);
+  gl.uniform1f(uniforms.intensity,v.intensity);
+  gl.uniform1f(uniforms.palette,v.palette);
+  gl.uniform1f(uniforms.mode,v.mode);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+ }
+
+ frames++;
+ if(now-lastFps>500){
+  fps=Math.round(frames*1000/(now-lastFps));
+  frames=0;lastFps=now;
+  $("fps").textContent=fps+" FPS";
+ }
+ $("elapsed").textContent=elapsed.toFixed(1)+" S";
+}
+
+canvas.addEventListener("pointermove",e=>{
+ const r=canvas.getBoundingClientRect();
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ mouse.x=(e.clientX-r.left)*dpr;
+ mouse.y=(r.bottom-e.clientY)*dpr;
+});
+
+canvas.addEventListener("pointerleave",()=>{
+ mouse.x=canvas.width/2;
+ mouse.y=canvas.height/2;
+});
+
+["speed","scale","dist","color"].forEach(id=>{
+ $(id).oninput=()=>{
+  const target={speed:"speedVal",scale:"scaleVal",dist:"distVal",color:"colorVal"}[id];
+  $(target).textContent=Number($(id).value).toFixed(1);
+ };
+});
+
+$("preset").onchange=()=>{
+ $("status").textContent="● PRESET CHANGED";
+};
+
+$("pause").onclick=()=>{
+ paused=!paused;
+ $("pause").textContent=paused?"▶ RESUME":"Ⅱ PAUSE";
+};
+
+$("random").onclick=()=>{
+ $("preset").selectedIndex=Math.floor(Math.random()*5);
+ ["speed","scale","dist","color"].forEach(id=>{
+  const el=$(id);
+  el.value=(Number(el.min)+Math.random()*(Number(el.max)-Number(el.min))).toFixed(1);
+  el.dispatchEvent(new Event("input"));
+ });
+ $("palette").selectedIndex=Math.floor(Math.random()*5);
+};
+
+$("reset").onclick=()=>{
+ $("preset").value="fluid";
+ $("palette").value="0";
+ $("speed").value=1;
+ $("scale").value=1;
+ $("dist").value=1;
+ $("color").value=1;
+ ["speed","scale","dist","color"].forEach(id=>$(id).dispatchEvent(new Event("input")));
+ elapsed=0;
+};
+
+$("fullscreen").onclick=()=>{
+ const target=document.querySelector(".visual");
+ if(!document.fullscreenElement)target.requestFullscreen?.();
+ else document.exitFullscreen?.();
+};
+
+$("snapshot").onclick=()=>{
+ const a=document.createElement("a");
+ a.download="prism-engine.png";
+ a.href=canvas.toDataURL("image/png");
+ a.click();
+};
+
+$("compile").onclick=()=>{
+ compile($("shader").value);
+};
+
+$("shader").value=fragmentSource;
+compile(fragmentSource);
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
