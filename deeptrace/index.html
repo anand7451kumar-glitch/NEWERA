@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEEPTRACE — Evidence Analyzer</title>
+<style>
+:root {
+  --bg:#090c12; --panel:#111722; --line:#202b3a;
+  --text:#e8edf5; --muted:#8290a3; --accent:#65e0c1;
+  --red:#ff647c; --yellow:#f3c969; --blue:#77aaff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  height:70px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 5%;background:#0c111a;
+}
+.logo{font-size:19px;font-weight:900;letter-spacing:3px}
+.logo span{color:var(--accent)}
+.status{color:var(--accent);font-size:11px;letter-spacing:1px}
+main{max-width:1200px;margin:35px auto;padding:0 22px}
+h1{font-size:30px;margin:0 0 5px;letter-spacing:-1px}
+.sub{color:var(--muted);margin-bottom:25px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button,.file-label{
+  border:1px solid var(--line);background:#151e2b;color:var(--text);
+  padding:10px 15px;border-radius:7px;cursor:pointer;
+  font:inherit;transition:.2s;
+}
+button:hover,.file-label:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#07120f;border-color:var(--accent);font-weight:800}
+button.primary:hover{background:#9af1dc;color:#07120f}
+button.danger{color:var(--red)}
+.tab.active{border-color:var(--accent);color:var(--accent)}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:22px;margin-bottom:18px;
+}
+.panel h2{font-size:16px;margin:0 0 15px}
+textarea,input[type=text]{
+  width:100%;background:#090e16;color:var(--text);
+  border:1px solid var(--line);border-radius:8px;padding:14px;
+  font:13px/1.6 ui-monospace,SFMono-Regular,monospace;outline:none;
+}
+textarea{min-height:190px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--accent)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.metric{background:var(--panel);border:1px solid var(--line);padding:17px;border-radius:10px}
+.metric strong{display:block;font-size:25px;color:var(--accent)}
+.metric span{font-size:11px;color:var(--muted);letter-spacing:1px}
+.result{border:1px solid var(--line);border-radius:8px;margin-top:10px;overflow:hidden}
+.result-head{padding:10px 13px;background:#172130;display:flex;justify-content:space-between}
+.result-body{padding:12px 13px;overflow-wrap:anywhere;color:#cbd5e1;font-family:monospace;font-size:12px}
+.tag{font-size:10px;padding:3px 7px;border-radius:4px;background:#243447;color:var(--blue)}
+.tag.warn{color:var(--yellow);background:#392f1c}
+.tag.alert{color:var(--red);background:#3a2029}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+.drop{
+  border:1px dashed #42546a;padding:28px;text-align:center;
+  border-radius:9px;color:var(--muted);margin-bottom:14px;
+}
+.drop input{display:block;margin:12px auto 0;max-width:100%}
+pre{
+  white-space:pre-wrap;overflow-wrap:anywhere;background:#090e16;
+  border:1px solid var(--line);padding:15px;border-radius:8px;
+  color:var(--accent);font-size:12px;
+}
+footer{text-align:center;color:#536174;font-size:11px;padding:30px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}header{padding:0 18px}main{margin-top:22px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">DEEP<span>TRACE</span></div>
+  <div class="status">● LOCAL ANALYSIS MODE</div>
+</header>
+
+<main>
+  <h1>Digital Evidence Analyzer</h1>
+  <div class="sub">Inspect. Decode. Compare. Verify.</div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="scan">01 / Scanner</button>
+    <button class="tab" data-tab="decode">02 / Decoder</button>
+    <button class="tab" data-tab="hash">03 / Hash Lab</button>
+    <button class="tab" data-tab="compare">04 / Compare</button>
+  </div>
+
+  <section id="scan" class="workspace">
+    <div class="grid">
+      <div class="metric"><strong id="countUrls">0</strong><span>URLS FOUND</span></div>
+      <div class="metric"><strong id="countEmails">0</strong><span>EMAILS FOUND</span></div>
+      <div class="metric"><strong id="countIPs">0</strong><span>IP ADDRESSES</span></div>
+    </div>
+    <div class="panel">
+      <h2>Evidence input</h2>
+      <textarea id="scanInput" placeholder="Paste text, logs, messages, source code or other text evidence here..."></textarea>
+      <div class="actions">
+        <button class="primary" onclick="scanText()">ANALYZE EVIDENCE</button>
+        <button onclick="document.getElementById('scanInput').value='';clearScan()">CLEAR</button>
+        <button onclick="loadSample()">LOAD SAMPLE</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Analysis findings</h2>
+      <div id="scanResults" class="muted">Waiting for evidence...</div>
+    </div>
+  </section>
+
+  <section id="decode" class="workspace hidden">
+    <div class="panel">
+      <h2>String decoder</h2>
+      <textarea id="decodeInput" placeholder="Enter Base64 or URL-encoded text..."></textarea>
+      <div class="actions">
+        <button class="primary" onclick="decodeBase64()">DECODE BASE64</button>
+        <button onclick="decodeURL()">DECODE URL</button>
+        <button onclick="encodeBase64()">ENCODE BASE64</button>
+        <button onclick="encodeURL()">ENCODE URL</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Decoded output</h2>
+      <pre id="decodeOutput">Output will appear here...</pre>
+      <button onclick="copyOutput('decodeOutput')">COPY OUTPUT</button>
+    </div>
+  </section>
+
+  <section id="hash" class="workspace hidden">
+    <div class="panel">
+      <h2>SHA-256 fingerprint generator</h2>
+      <p class="muted">Generate a cryptographic fingerprint for text or a local file.</p>
+      <textarea id="hashInput" placeholder="Enter text to fingerprint..."></textarea>
+      <div class="actions">
+        <button class="primary" onclick="hashText()">HASH TEXT</button>
+      </div>
+      <div class="drop">
+        <strong>Or inspect a file</strong>
+        <p>Select a file from your Mac.</p>
+        <input type="file" id="fileInput">
+        <button onclick="hashFile()">HASH SELECTED FILE</button>
+      </div>
+      <div id="hashOutput" class="muted">Waiting for input...</div>
+    </div>
+  </section>
+
+  <section id="compare" class="workspace hidden">
+    <div class="panel">
+      <h2>Evidence comparison</h2>
+      <p class="muted">Compare two text samples and identify changed lines.</p>
+      <label>Original sample</label>
+      <textarea id="original" placeholder="Paste original text..."></textarea>
+      <br><br>
+      <label>Modified sample</label>
+      <textarea id="modified" placeholder="Paste modified text..."></textarea>
+      <div class="actions">
+        <button class="primary" onclick="compareText()">COMPARE SAMPLES</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Difference report</h2>
+      <div id="compareOutput" class="muted">Waiting for comparison...</div>
+    </div>
+  </section>
+
+  <div class="panel">
+    <h2>Investigation report</h2>
+    <p class="muted">Export the latest scanner findings as a text report.</p>
+    <button class="primary" onclick="exportReport()">EXPORT REPORT</button>
+  </div>
+</main>
+<footer>DEEPTRACE // OFFLINE-FIRST FORENSIC WORKSPACE // RESULTS REQUIRE HUMAN VERIFICATION</footer>
+
+<script>
+let latestReport = "DEEPTRACE INVESTIGATION REPORT\nNo analysis performed yet.\n";
+
+const $ = id => document.getElementById(id);
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".workspace").forEach(s => s.classList.add("hidden"));
+    button.classList.add("active");
+    $(button.dataset.tab).classList.remove("hidden");
+  });
+});
+
+function uniqueMatches(text, regex) {
+  return [...new Set(text.match(regex) || [])];
+}
+
+function resultBlock(title, items, type="") {
+  if (!items.length) return "";
+  return `<div class="result">
+    <div class="result-head"><strong>${escapeHTML(title)}</strong><span class="tag ${type}">${items.length} FOUND</span></div>
+    <div class="result-body">${items.map(escapeHTML).join("<br>")}</div>
+  </div>`;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function scanText() {
+  const text = $("scanInput").value;
+  if (!text.trim()) return alert("Enter some evidence first.");
+
+  const urls = uniqueMatches(text, /\bhttps?:\/\/[^\s<>"']+/gi);
+  const emails = uniqueMatches(text, /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi);
+  const ips = uniqueMatches(text, /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g);
+  const base64 = uniqueMatches(text, /\b[A-Za-z0-9+/]{16,}={0,2}\b/g);
+  const keywords = uniqueMatches(text.match(/.{0,45}\b(password|token|secret|api[_-]?key|credential|private[_-]?key)\b.{0,45}/gi) || [], /.+/g);
+
+  $("countUrls").textContent = urls.length;
+  $("countEmails").textContent = emails.length;
+  $("countIPs").textContent = ips.length;
+
+  let html = "";
+  html += resultBlock("URLs", urls);
+  html += resultBlock("Email addresses", emails);
+  html += resultBlock("IPv4 addresses", ips);
+  html += resultBlock("Possible Base64 strings", base64, "warn");
+  html += resultBlock("Sensitive-word matches", keywords, "alert");
+
+  if (!html) html = '<p class="muted">No matching patterns found.</p>';
+  $("scanResults").innerHTML = html;
+
+  latestReport = [
+    "DEEPTRACE INVESTIGATION REPORT",
+    "Generated: " + new Date().toLocaleString(),
+    "Characters inspected: " + text.length,
+    "",
+    "URLs: " + JSON.stringify(urls, null, 2),
+    "Emails: " + JSON.stringify(emails, null, 2),
+    "IPv4 addresses: " + JSON.stringify(ips, null, 2),
+    "Possible Base64: " + JSON.stringify(base64, null, 2),
+    "Sensitive-word matches: " + JSON.stringify(keywords, null, 2),
+    "",
+    "NOTE: Pattern matches are leads, not proof of malicious activity."
+  ].join("\n");
+}
+
+function clearScan() {
+  $("scanResults").textContent = "Waiting for evidence...";
+  $("countUrls").textContent = "0";
+  $("countEmails").textContent = "0";
+  $("countIPs").textContent = "0";
+}
+
+function loadSample() {
+  $("scanInput").value =
+`System log: connection established
+Contact: analyst@example.com
+Remote host: 192.168.1.25
+Server: https://example.com/login
+Access token: SAMPLE_NOT_A_REAL_SECRET_123
+Encoded data: SGVsbG8gZnJvbSBERUVQVFJBQ0Uh`;
+}
+
+function decodeBase64() {
+  try {
+    const input = $("decodeInput").value.trim();
+    const binary = atob(input);
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    $("decodeOutput").textContent = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
+  } catch {
+    $("decodeOutput").textContent = "Invalid Base64 input or unsupported text encoding.";
+  }
+}
+
+function decodeURL() {
+  try {
+    $("decodeOutput").textContent = decodeURIComponent($("decodeInput").value.replace(/\+/g," "));
+  } catch {
+    $("decodeOutput").textContent = "Invalid URL-encoded input.";
+  }
+}
+
+function encodeBase64() {
+  const bytes = new TextEncoder().encode($("decodeInput").value);
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  $("decodeOutput").textContent = btoa(binary);
+}
+
+function encodeURL() {
+  $("decodeOutput").textContent = encodeURIComponent($("decodeInput").value);
+}
+
+async function sha256(data) {
+  if (!crypto.subtle) throw new Error("SHA-256 is unavailable in this browser context. Try opening through localhost.");
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+async function hashText() {
+  try {
+    const value = $("hashInput").value;
+    const hash = await sha256(new TextEncoder().encode(value));
+    $("hashOutput").innerHTML = `<div class="result"><div class="result-head"><strong>SHA-256 / TEXT</strong><span class="tag">GENERATED</span></div><div class="result-body">${hash}</div></div>`;
+  } catch(e) {
+    $("hashOutput").textContent = e.message;
+  }
+}
+
+async function hashFile() {
+  const file = $("fileInput").files[0];
+  if (!file) return alert("Select a file first.");
+  try {
+    $("hashOutput").textContent = "Calculating fingerprint...";
+    const hash = await sha256(await file.arrayBuffer());
+    $("hashOutput").innerHTML = `<div class="result"><div class="result-head"><strong>${escapeHTML(file.name)}</strong><span class="tag">SHA-256</span></div><div class="result-body">Size: ${file.size.toLocaleString()} bytes<br><br>${hash}</div></div>`;
+  } catch(e) {
+    $("hashOutput").textContent = e.message;
+  }
+}
+
+function compareText() {
+  const a = $("original").value.split("\n");
+  const b = $("modified").value.split("\n");
+  if (!a.join("").trim() && !b.join("").trim()) return alert("Enter text in at least one box.");
+
+  // Longest common subsequence based line comparison.
+  // Limit the matrix to avoid excessive memory use.
+  if ((a.length + 1) * (b.length + 1) > 1500000) {
+    $("compareOutput").textContent = "Input is too large for this comparison. Try shorter samples.";
+    return;
+  }
+
+  const dp = Array.from({length:a.length+1}, () => new Uint32Array(b.length+1));
+  for (let i=a.length-1;i>=0;i--) {
+    for (let j=b.length-1;j>=0;j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j],dp[i][j+1]);
+    }
+  }
+
+  let i=0,j=0, html="", added=0, removed=0;
+  while (i<a.length || j<b.length) {
+    if (i<a.length && j<b.length && a[i]===b[j]) {
+      html += `<div class="result-body">  ${escapeHTML(a[i]) || " "}</div>`;
+      i++;j++;
+    } else if (j<b.length && (i===a.length || dp[i][j+1]>=dp[i+1][j])) {
+      html += `<div class="result-body" style="color:var(--accent)">+ ${escapeHTML(b[j])}</div>`;
+      added++;j++;
+    } else {
+      html += `<div class="result-body" style="color:var(--red)">− ${escapeHTML(a[i])}</div>`;
+      removed++;i++;
+    }
+  }
+
+  $("compareOutput").innerHTML =
+    `<p><span class="tag">${added} ADDED</span> <span class="tag alert">${removed} REMOVED</span></p>` +
+    `<div class="result">${html}</div>`;
+}
+
+function copyOutput(id) {
+  navigator.clipboard.writeText($(id).textContent)
+    .then(() => alert("Copied."))
+    .catch(() => alert("Clipboard access unavailable."));
+}
+
+function exportReport() {
+  const blob = new Blob([latestReport], {type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "deeptrace-report.txt";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
