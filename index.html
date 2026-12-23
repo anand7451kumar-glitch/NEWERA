@@ -1,0 +1,491 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARSE//CORE — Pico Language Lab</title>
+<style>
+:root{--bg:#090d13;--panel:#111925;--line:#263344;--text:#e8edf5;--muted:#8795a8;--green:#67e6bd;--red:#ff7186;--yellow:#f3cc72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:66px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#0d131d}
+.logo{font-weight:900;letter-spacing:3px;font-size:18px}.logo span{color:var(--green)}
+.status{font-size:10px;color:var(--green);letter-spacing:1px}
+main{max-width:1250px;margin:32px auto;padding:0 20px}
+h1{font-size:29px;margin:0 0 4px}.sub{color:var(--muted);margin-bottom:24px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button,select{background:#192433;border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:7px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--green);color:var(--green)}
+button.run{background:var(--green);color:#07130f;border-color:var(--green);font-weight:800}
+button.run:hover{background:#a0f3d8;color:#07130f}
+select{max-width:220px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.panel-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.panel-head small{color:var(--muted);font-weight:400}
+#editor{width:100%;height:440px;resize:vertical;border:0;outline:0;background:#0c121b;color:#c9f4e4;padding:18px;font:13px/1.8 ui-monospace,SFMono-Regular,monospace;tab-size:2}
+.output{height:230px;overflow:auto;padding:15px;font:13px/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.output .line{color:var(--green)}
+.output .error{color:var(--red)}
+.output .system{color:var(--muted)}
+.trace{height:195px;overflow:auto;padding:12px;font:11px/1.8 ui-monospace,monospace;color:#aebed0}
+.trace div{border-bottom:1px solid #202b38;padding:3px 0}
+.trace b{color:var(--yellow)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.metric{padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.metric strong{font-size:22px;display:block;color:var(--green)}
+.metric span{font-size:10px;color:var(--muted);letter-spacing:1px}
+.help{padding:15px;color:var(--muted);line-height:1.8}
+.help code{color:var(--green);background:#0b111a;padding:2px 5px;border-radius:4px}
+footer{text-align:center;color:#536174;font-size:10px;padding:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}#editor{height:350px}.metrics{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PARSE<span>//</span>CORE</div>
+  <div class="status">● PICO INTERPRETER READY</div>
+</header>
+
+<main>
+  <h1>Your language. Your rules.</h1>
+  <div class="sub">Write Pico code. Execute it. Inspect how the interpreter works.</div>
+
+  <div class="toolbar">
+    <button class="run" id="runBtn">▶ RUN PROGRAM</button>
+    <button id="clearBtn">CLEAR OUTPUT</button>
+    <select id="examples">
+      <option value="">Load an example...</option>
+      <option value="basic">Variables & maths</option>
+      <option value="loop">Loops</option>
+      <option value="condition">Conditions</option>
+      <option value="function">Functions</option>
+      <option value="fibonacci">Fibonacci sequence</option>
+    </select>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><strong id="mSteps">0</strong><span>EXECUTION STEPS</span></div>
+    <div class="metric"><strong id="mOutput">0</strong><span>OUTPUT LINES</span></div>
+    <div class="metric"><strong id="mVars">0</strong><span>VARIABLES</span></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><span>01 / SOURCE CODE</span><small>Language: Pico</small></div>
+        <textarea id="editor" spellcheck="false">let name = "Pico";
+let number = 5;
+
+print "Welcome to " + name;
+print "Countdown:";
+
+while number > 0 {
+  print number;
+  number = number - 1;
+}
+
+print "Program finished!";</textarea>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>02 / LANGUAGE REFERENCE</span><small>Quick guide</small></div>
+        <div class="help">
+          <code>let age = 18;</code> — create a variable<br>
+          <code>print age;</code> — display a value<br>
+          <code>if age >= 18 { }</code> — condition<br>
+          <code>else { }</code> — alternative branch<br>
+          <code>while age > 0 { }</code> — repeat<br>
+          <code>fn double(x) { return x * 2; }</code> — function<br>
+          <code>// comment</code> — comment<br>
+          <br>
+          Operators: <code>+ - * / %</code>, <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>and or not</code>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-head"><span>03 / PROGRAM OUTPUT</span><small id="runStatus">Idle</small></div>
+        <div class="output" id="output"><span class="system">Your program's output will appear here.</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>04 / EXECUTION TRACE</span><small>Interpreter activity</small></div>
+        <div class="trace" id="trace">Waiting for execution...</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span>05 / MEMORY</span><small>Current variables</small></div>
+        <div class="output" id="memory">No variables yet.</div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>PARSE//CORE — PICO LANGUAGE LAB // BUILT WITH JAVASCRIPT</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const examples = {
+basic:`let a = 12;
+let b = 8;
+let total = a * b;
+print "Total:";
+print total;
+print "Remainder:";
+print a % b;`,
+loop:`let i = 1;
+while i <= 5 {
+  print i;
+  i = i + 1;
+}
+print "Loop complete";`,
+condition:`let score = 87;
+if score >= 90 {
+  print "Excellent";
+} else {
+  if score >= 75 {
+    print "Very good";
+  } else {
+    print "Keep practising";
+  }
+}`,
+function:`fn square(x) {
+  return x * x;
+}
+let answer = square(9);
+print "Square:";
+print answer;`,
+fibonacci:`fn fib(n) {
+  if n <= 1 {
+    return n;
+  }
+  return fib(n - 1) + fib(n - 2);
+}
+let i = 0;
+while i < 10 {
+  print fib(i);
+  i = i + 1;
+}`
+};
+
+$("examples").addEventListener("change",e=>{
+  if(examples[e.target.value]) $("editor").value=examples[e.target.value];
+});
+
+$("clearBtn").onclick=()=>{
+  $("output").textContent="";
+  $("trace").textContent="Output cleared.";
+  $("memory").textContent="No variables yet.";
+  $("runStatus").textContent="Idle";
+  $("mSteps").textContent="0";
+  $("mOutput").textContent="0";
+  $("mVars").textContent="0";
+};
+
+class PicoError extends Error {
+  constructor(message,line=1){super(message);this.line=line;}
+}
+
+function tokenize(source){
+  const tokens=[];
+  let i=0,line=1;
+  while(i<source.length){
+    const c=source[i];
+    if(c===" "||c==="\r"||c==="\t"){i++;continue;}
+    if(c==="\n"){line++;i++;continue;}
+    if(c==="/"&&source[i+1]==="/"){
+      while(i<source.length&&source[i]!=="\n")i++;
+      continue;
+    }
+    if(c==='"'||c==="'"){
+      const quote=c,startLine=line;let value="";i++;
+      while(i<source.length&&source[i]!==quote){
+        if(source[i]==="\n")throw new PicoError("Unclosed string",startLine);
+        if(source[i]==="\\"){
+          i++;
+          const escapes={n:"\n",t:"\t",r:"\r"};
+          value+=escapes[source[i]]??source[i];i++;
+        }else{value+=source[i];i++;}
+      }
+      if(i>=source.length)throw new PicoError("Unclosed string",startLine);
+      i++;tokens.push({type:"string",value,line:startLine});continue;
+    }
+    if(/[0-9]/.test(c)){
+      let n="";
+      while(i<source.length&&/[0-9.]/.test(source[i]))n+=source[i++];
+      if(!/^\d+(\.\d+)?$/.test(n))throw new PicoError("Invalid number: "+n,line);
+      tokens.push({type:"number",value:Number(n),line});continue;
+    }
+    if(/[A-Za-z_]/.test(c)){
+      let word="";
+      while(i<source.length&&/[A-Za-z0-9_]/.test(source[i]))word+=source[i++];
+      tokens.push({type:"word",value:word,line});continue;
+    }
+    const pair=source.slice(i,i+2);
+    if(["==","!=","<=",">="].includes(pair)){
+      tokens.push({type:"symbol",value:pair,line});i+=2;continue;
+    }
+    if("+-*/%(){};,<>=".includes(c)){
+      tokens.push({type:"symbol",value:c,line});i++;continue;
+    }
+    throw new PicoError("Unexpected character: "+c,line);
+  }
+  tokens.push({type:"eof",value:"",line});
+  return tokens;
+}
+
+class Parser{
+  constructor(tokens){this.t=tokens;this.i=0;}
+  peek(){return this.t[this.i];}
+  check(v){return this.peek().value===v;}
+  take(){return this.t[this.i++];}
+  match(v){if(this.check(v)){this.take();return true;}return false;}
+  expect(v){
+    if(!this.match(v))throw new PicoError("Expected '"+v+"', got '"+this.peek().value+"'",this.peek().line);
+  }
+  identifier(){
+    const t=this.take();
+    if(t.type!=="word")throw new PicoError("Expected a variable name",t.line);
+    return t.value;
+  }
+  program(end=""){
+    const body=[];
+    while(this.peek().type!=="eof"&&!this.check(end)){
+      const before=this.i;
+      body.push(this.statement());
+      if(this.i===before)throw new PicoError("Parser got stuck",this.peek().line);
+    }
+    return body;
+  }
+  statement(){
+    const t=this.peek();
+    if(this.match("let")){
+      const name=this.identifier();this.expect("=");
+      const value=this.expression();this.match(";");
+      return {kind:"let",name,value,line:t.line};
+    }
+    if(this.match("print")){
+      const value=this.expression();this.match(";");
+      return {kind:"print",value,line:t.line};
+    }
+    if(this.match("if")){
+      const test=this.expression();this.expect("{");
+      const yes=this.program("}");this.expect("}");
+      let no=[];
+      if(this.match("else")){
+        this.expect("{");no=this.program("}");this.expect("}");
+      }
+      return {kind:"if",test,yes,no,line:t.line};
+    }
+    if(this.match("while")){
+      const test=this.expression();this.expect("{");
+      const body=this.program("}");this.expect("}");
+      return {kind:"while",test,body,line:t.line};
+    }
+    if(this.match("fn")){
+      const name=this.identifier();this.expect("(");
+      const params=[];
+      if(!this.check(")")){
+        do{params.push(this.identifier());}while(this.match(","));
+      }
+      this.expect(")");this.expect("{");
+      const body=this.program("}");this.expect("}");
+      return {kind:"fn",name,params,body,line:t.line};
+    }
+    if(this.match("return")){
+      const value=this.expression();this.match(";");
+      return {kind:"return",value,line:t.line};
+    }
+    if(t.type==="word"){
+      const name=this.take().value;
+      this.expect("=");
+      const value=this.expression();this.match(";");
+      return {kind:"assign",name,value,line:t.line};
+    }
+    throw new PicoError("Unknown statement: "+t.value,t.line);
+  }
+  expression(){return this.or();}
+  binary(next,ops){
+    let left=next.call(this);
+    while(ops.includes(this.peek().value)){
+      const op=this.take().value,right=next.call(this);
+      left={kind:"binary",op,left,right};
+    }
+    return left;
+  }
+  or(){return this.binary(this.and,["or"]);}
+  and(){return this.binary(this.equality,["and"]);}
+  equality(){return this.binary(this.compare,["==","!="]);}
+  compare(){return this.binary(this.term,["<",">","<=",">="]);}
+  term(){return this.binary(this.factor,["+","-"]);}
+  factor(){return this.binary(this.unary,["*","/","%"]);}
+  unary(){
+    if(this.match("!")||this.match("not"))return {kind:"unary",op:this.t[this.i-1].value,value:this.unary()};
+    if(this.match("-"))return {kind:"unary",op:"-",value:this.unary()};
+    return this.primary();
+  }
+  primary(){
+    const t=this.take();
+    if(t.type==="number"||t.type==="string")return {kind:"literal",value:t.value};
+    if(t.value==="true"||t.value==="false")return {kind:"literal",value:t.value==="true"};
+    if(t.value==="("){const e=this.expression();this.expect(")");return e;}
+    if(t.type==="word"){
+      if(this.match("(")){
+        const args=[];
+        if(!this.check(")")){
+          do{args.push(this.expression());}while(this.match(","));
+        }
+        this.expect(")");
+        return {kind:"call",name:t.value,args,line:t.line};
+      }
+      return {kind:"variable",name:t.value,line:t.line};
+    }
+    throw new PicoError("Expected an expression",t.line);
+  }
+}
+
+class Interpreter{
+  constructor(){
+    this.scopes=[Object.create(null)];
+    this.functions=Object.create(null);
+    this.output=[];this.trace=[];this.steps=0;this.loopLimit=10000;
+  }
+  log(message){this.trace.push(message);}
+  tick(line,description){
+    this.steps++;
+    if(this.steps>50000)throw new PicoError("Execution limit exceeded",line);
+    this.log("Line "+line+": "+description);
+  }
+  get(name,line){
+    for(let i=this.scopes.length-1;i>=0;i--){
+      if(Object.prototype.hasOwnProperty.call(this.scopes[i],name))return this.scopes[i][name];
+    }
+    throw new PicoError("Undefined variable '"+name+"'",line);
+  }
+  set(name,value,line){
+    for(let i=this.scopes.length-1;i>=0;i--){
+      if(Object.prototype.hasOwnProperty.call(this.scopes[i],name)){
+        this.scopes[i][name]=value;return;
+      }
+    }
+    throw new PicoError("Cannot assign to undefined variable '"+name+"'",line);
+  }
+  truth(v){return Boolean(v);}
+  run(body){
+    for(const s of body)this.execute(s);
+  }
+  execute(s){
+    this.tick(s.line,s.kind);
+    switch(s.kind){
+      case "let":{
+        if(Object.prototype.hasOwnProperty.call(this.scopes.at(-1),s.name))
+          throw new PicoError("Variable already exists: "+s.name,s.line);
+        this.scopes.at(-1)[s.name]=this.eval(s.value);break;
+      }
+      case "assign":this.set(s.name,this.eval(s.value),s.line);break;
+      case "print":this.output.push(String(this.eval(s.value)));break;
+      case "if":this.run(this.truth(this.eval(s.test))?s.yes:s.no);break;
+      case "while":{
+        let count=0;
+        while(this.truth(this.eval(s.test))){
+          if(++count>this.loopLimit)throw new PicoError("Loop limit exceeded",s.line);
+          this.run(s.body);
+        }break;
+      }
+      case "fn":
+        this.functions[s.name]=s;this.log("Registered function "+s.name);break;
+      case "return":throw {picoReturn:true,value:this.eval(s.value)};
+    }
+  }
+  eval(e){
+    switch(e.kind){
+      case "literal":return e.value;
+      case "variable":return this.get(e.name,e.line);
+      case "unary":{
+        const v=this.eval(e.value);
+        if(e.op==="-"&&typeof v==="number")return -v;
+        if(e.op==="!"||e.op==="not")return !this.truth(v);
+        throw new PicoError("Invalid unary operation");
+      }
+      case "binary":{
+        const a=this.eval(e.left);
+        if(e.op==="and")return this.truth(a)&&this.truth(this.eval(e.right));
+        if(e.op==="or")return this.truth(a)||this.truth(this.eval(e.right));
+        const b=this.eval(e.right);
+        switch(e.op){
+          case "+":if(typeof a==="string"||typeof b==="string")return String(a)+String(b);return this.numeric(a,b,e.op);
+          case "-":case "*":case "/":case "%":return this.numeric(a,b,e.op);
+          case "==":return a===b;
+          case "!=":return a!==b;
+          case "<":return a<b;
+          case ">":return a>b;
+          case "<=":return a<=b;
+          case ">=":return a>=b;
+        }
+      }
+      case "call":{
+        const fn=this.functions[e.name];
+        if(!fn)throw new PicoError("Unknown function '"+e.name+"'",e.line);
+        if(e.args.length!==fn.params.length)
+          throw new PicoError("Function "+e.name+" expects "+fn.params.length+" arguments",e.line);
+        const values=e.args.map(x=>this.eval(x));
+        const scope=Object.create(null);
+        fn.params.forEach((p,i)=>scope[p]=values[i]);
+        this.scopes.push(scope);
+        try{this.run(fn.body);}
+        catch(err){if(err?.picoReturn)return err.value;throw err;}
+        finally{this.scopes.pop();}
+        return null;
+      }
+    }
+  }
+  numeric(a,b,op){
+    if(typeof a!=="number"||typeof b!=="number")throw new PicoError("Math operators need numbers");
+    if((op==="/"||op==="%")&&b===0)throw new PicoError("Division by zero");
+    return ({"+":()=>a+b,"-":()=>a-b,"*":()=>a*b,"/":()=>a/b,"%":()=>a%b})[op]();
+  }
+  memory(){
+    const result=Object.create(null);
+    for(const scope of this.scopes)Object.assign(result,scope);
+    return result;
+  }
+}
+
+function displayError(error){
+  const line=error instanceof PicoError?error.line:"?";
+  return "ERROR at line "+line+": "+error.message;
+}
+
+$("runBtn").onclick=()=>{
+  $("output").textContent="";
+  $("trace").textContent="";
+  $("memory").textContent="";
+  $("runStatus").textContent="Running...";
+  const engine=new Interpreter();
+  try{
+    const tokens=tokenize($("editor").value);
+    const ast=new Parser(tokens).program();
+    engine.run(ast);
+    $("output").innerHTML=engine.output.length
+      ?engine.output.map(x=>'<div class="line">'+escapeHTML(x)+'</div>').join("")
+      :'<span class="system">Program completed with no printed output.</span>';
+    $("runStatus").textContent="Completed";
+  }catch(error){
+    $("output").innerHTML='<div class="error">'+escapeHTML(displayError(error))+'</div>';
+    $("runStatus").textContent="Error";
+  }
+  $("trace").innerHTML=engine.trace.map(x=>"<div>"+escapeHTML(x)+"</div>").join("")||"No execution steps.";
+  const memory=engine.memory();
+  $("memory").innerHTML=Object.keys(memory).length
+    ?Object.entries(memory).map(([k,v])=>"<div>"+escapeHTML(k)+" = "+escapeHTML(JSON.stringify(v))+"</div>").join("")
+    :"No variables declared.";
+  $("mSteps").textContent=engine.steps;
+  $("mOutput").textContent=engine.output.length;
+  $("mVars").textContent=Object.keys(memory).length;
+};
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+</script>
+</body>
+</html>
