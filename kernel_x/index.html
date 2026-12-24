@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KERNEL//X — OS Simulator</title>
+<style>
+:root {
+  --bg:#080d14;--panel:#101925;--line:#263548;
+  --text:#e5edf7;--muted:#8493a8;
+  --green:#5ee6b5;--red:#ff687e;--yellow:#f3ca71;--blue:#79aaff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:66px;padding:0 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);background:#0c131e}
+.logo{font-size:19px;font-weight:900;letter-spacing:3px}.logo span{color:var(--green)}
+.live{color:var(--green);font-size:10px;letter-spacing:1px}
+main{max-width:1250px;margin:30px auto;padding:0 20px}
+h1{margin:0;font-size:28px}.subtitle{color:var(--muted);margin:5px 0 25px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.card{padding:15px}.card strong{display:block;font-size:25px;color:var(--green)}
+.card small{color:var(--muted);font-size:10px;letter-spacing:1px}
+.layout{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}
+.panel{margin-bottom:14px;overflow:hidden}
+.heading{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.heading small{font-size:10px;color:var(--muted);font-weight:400}
+.content{padding:15px}
+button,select,input{font:inherit}
+button,select{background:#192638;color:var(--text);border:1px solid var(--line);padding:9px 12px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--green);color:var(--green)}
+button.primary{background:var(--green);border-color:var(--green);color:#06130f;font-weight:800}
+button.danger{color:var(--red)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+th{color:var(--muted);font-weight:500}
+th,td{padding:11px 8px;border-bottom:1px solid #202d3d}
+.badge{padding:4px 7px;border-radius:4px;font-size:10px;background:#263447;color:var(--blue)}
+.badge.running{background:#173c33;color:var(--green)}
+.badge.paused{background:#40361f;color:var(--yellow)}
+.badge.terminated{background:#40212b;color:var(--red)}
+input,select{background:#0a111b;border:1px solid var(--line);padding:10px;color:var(--text);border-radius:6px;max-width:100%}
+input{width:100%}
+.formrow{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:10px}
+.queue{display:flex;gap:7px;flex-wrap:wrap;min-height:38px;align-items:center}
+.queue-item{background:#203248;padding:8px 12px;border:1px solid #39506b;border-radius:6px;font:12px monospace}
+.track{height:9px;background:#1c2b3b;border-radius:20px;overflow:hidden;margin:12px 0}
+.track div{height:100%;width:0;background:var(--green);transition:width .2s}
+.terminal{background:#070b11;border-radius:7px;padding:12px;font:12px/1.8 monospace;min-height:210px;max-height:270px;overflow:auto;white-space:pre-wrap}
+.terminal .ok{color:var(--green)}.terminal .err{color:var(--red)}.terminal .info{color:var(--blue)}
+.term-input{display:flex;gap:7px;margin-top:10px}
+.term-input input{font:12px monospace}
+.event{padding:7px 0;border-bottom:1px solid #202d3d;font:11px/1.5 monospace;color:#9aacc0}
+.event b{color:var(--green)}
+.muted{color:var(--muted)}
+footer{text-align:center;padding:25px;color:#566579;font-size:10px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">KERNEL<span>//</span>X</div>
+  <div class="live">● KERNEL ONLINE</div>
+</header>
+
+<main>
+<h1>Operating System Simulator</h1>
+<div class="subtitle">Process control · CPU scheduling · Virtual terminal</div>
+
+<div class="grid">
+  <div class="card"><strong id="total">0</strong><small>TOTAL PROCESSES</small></div>
+  <div class="card"><strong id="running">0</strong><small>RUNNING</small></div>
+  <div class="card"><strong id="waiting">0</strong><small>WAITING / PAUSED</small></div>
+  <div class="card"><strong id="clock">0</strong><small>CPU CLOCK / TICKS</small></div>
+</div>
+
+<div class="layout">
+<div>
+  <section class="panel">
+    <div class="heading"><span>01 / PROCESS MANAGER</span><small>PID CONTROL</small></div>
+    <div class="content">
+      <div class="formrow">
+        <input id="processName" placeholder="Process name (e.g. Browser)">
+        <input id="burst" type="number" min="1" max="100" value="5" title="CPU burst time">
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="create">+ CREATE PROCESS</button>
+        <button id="sample">LOAD SAMPLE PROCESSES</button>
+        <button id="reset" class="danger">RESET KERNEL</button>
+      </div>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>PID</th><th>PROCESS</th><th>BURST</th><th>STATE</th><th>ACTION</th></tr></thead>
+        <tbody id="processTable"><tr><td colspan="5" class="muted">No processes created.</td></tr></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><span>02 / CPU SCHEDULER</span><small>DISPATCH UNIT</small></div>
+    <div class="content">
+      <div class="toolbar">
+        <select id="algorithm">
+          <option value="fcfs">First Come First Served</option>
+          <option value="rr">Round Robin</option>
+        </select>
+        <input id="quantum" type="number" value="2" min="1" max="20" style="width:90px" title="Round Robin time quantum">
+        <button class="primary" id="start">▶ START CPU</button>
+        <button id="step">STEP</button>
+        <button id="pause">PAUSE</button>
+      </div>
+      <small class="muted">Time quantum applies to Round Robin. FCFS runs each process until completion.</small>
+      <p class="muted">READY QUEUE</p>
+      <div class="queue" id="readyQueue">Queue empty</div>
+      <p class="muted">CURRENT CPU PROCESS</p>
+      <div id="cpuCurrent" class="queue-item">CPU IDLE</div>
+      <div class="track"><div id="cpuProgress"></div></div>
+      <div class="muted" id="cpuInfo">No execution yet.</div>
+    </div>
+  </section>
+</div>
+
+<div>
+  <section class="panel">
+    <div class="heading"><span>03 / SYSTEM TERMINAL</span><small>COMMAND INTERFACE</small></div>
+    <div class="content">
+      <div class="terminal" id="terminal"><span class="ok">KERNEL//X v1.0 initialized.</span>
+<span class="info">Type help to see available commands.</span>
+</div>
+      <div class="term-input">
+        <input id="command" placeholder="Enter command..." autocomplete="off">
+        <button class="primary" id="execute">RUN</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="heading"><span>04 / KERNEL EVENT LOG</span><small>RECENT EVENTS</small></div>
+    <div class="content" id="events">
+      <div class="event">Kernel initialized. Waiting for processes.</div>
+    </div>
+  </section>
+</div>
+</div>
+</main>
+<footer>KERNEL//X — EDUCATIONAL OPERATING SYSTEM SIMULATOR</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let processes = [];
+let nextPID = 100;
+let clock = 0;
+let current = null;
+let running = false;
+let timer = null;
+let events = [];
+let completed = 0;
+
+function log(message) {
+  const time = String(clock).padStart(4,"0");
+  events.unshift({time,message});
+  events = events.slice(0,25);
+  $("events").innerHTML = events.map(e =>
+    `<div class="event">[${e.time}] <b>KERNEL:</b> ${esc(e.message)}</div>`
+  ).join("");
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function createProcess(name,burst) {
+  if (!name.trim()) throw Error("Enter a process name.");
+  if (!Number.isInteger(burst)||burst<1||burst>100)
+    throw Error("Burst time must be an integer from 1 to 100.");
+  const p = {
+    pid:nextPID++,
+    name:name.trim(),
+    burst,
+    remaining:burst,
+    state:"Ready"
+  };
+  processes.push(p);
+  log(`Process ${p.name} created with PID ${p.pid}.`);
+  render();
+  return p;
+}
+
+function getProcess(pid) {
+  return processes.find(p=>p.pid===Number(pid));
+}
+
+function stopCPU() {
+  running=false;
+  if(timer!==null)clearInterval(timer);
+  timer=null;
+}
+
+function pauseProcess(pid) {
+  const p=getProcess(pid);
+  if(!p||p.state==="Terminated")return;
+  if(current===p) {
+    current=null;
+    stopCPU();
+  }
+  p.state=p.state==="Paused"?"Ready":"Paused";
+  log(`PID ${pid} is now ${p.state}.`);
+  render();
+}
+
+function killProcess(pid) {
+  const p=getProcess(pid);
+  if(!p||p.state==="Terminated")return false;
+  p.state="Terminated";
+  if(current===p) {
+    current=null;
+    stopCPU();
+  }
+  log(`PID ${pid} terminated.`);
+  render();
+  return true;
+}
+
+function readyProcesses() {
+  return processes.filter(p=>p.state==="Ready");
+}
+
+function dispatch() {
+  if(current && current.state==="Running")return true;
+  current=null;
+  const p=readyProcesses()[0];
+  if(!p)return false;
+  p.state="Running";
+  current=p;
+  log(`CPU dispatched PID ${p.pid}.`);
+  return true;
+}
+
+function tick() {
+  if(!dispatch()) {
+    stopCPU();
+    log("CPU idle: no ready processes.");
+    render();
+    return;
+  }
+
+  const p=current;
+  const algo=$("algorithm").value;
+  let quantum=Number($("quantum").value);
+
+  if(algo==="rr"&&(!Number.isInteger(quantum)||quantum<1||quantum>20)){
+    stopCPU();
+    terminal("ERROR: Quantum must be between 1 and 20.","err");
+    return;
+  }
+
+  let slice=algo==="fcfs"?p.remaining:Math.min(quantum,p.remaining);
+  slice=Math.max(1,slice);
+
+  clock+=slice;
+  p.remaining-=slice;
+  log(`PID ${p.pid} executed for ${slice} tick(s).`);
+
+  if(p.remaining===0) {
+    p.state="Terminated";
+    completed++;
+    log(`PID ${p.pid} completed execution.`);
+    current=null;
+  } else if(algo==="rr") {
+    p.state="Ready";
+    current=null;
+    log(`PID ${p.pid} returned to ready queue.`);
+  }
+
+  render();
+
+  if(readyProcesses().length===0&&!current) {
+    stopCPU();
+    log("All ready processes completed.");
+  }
+}
+
+function startCPU() {
+  if(running)return;
+  if(!readyProcesses().length&&!current) {
+    terminal("No ready processes. Create or resume a process first.","err");
+    return;
+  }
+  running=true;
+  log("CPU scheduler started.");
+  timer=setInterval(()=>{
+    if(!running)return;
+    tick();
+  },850);
+}
+
+function render() {
+  const active=processes.filter(p=>p.state==="Running").length;
+  const waiting=processes.filter(p=>p.state==="Ready"||p.state==="Paused").length;
+
+  $("total").textContent=processes.length;
+  $("running").textContent=active;
+  $("waiting").textContent=waiting;
+  $("clock").textContent=clock;
+
+  $("processTable").innerHTML=processes.length
+    ?processes.map(p=>{
+      const state=p.state.toLowerCase();
+      return `<tr>
+        <td>${p.pid}</td>
+        <td>${esc(p.name)}</td>
+        <td>${p.remaining}/${p.burst}</td>
+        <td><span class="badge ${state}">${p.state}</span></td>
+        <td>
+          ${p.state==="Terminated"?"—":
+          `<button onclick="pauseProcess(${p.pid})">${p.state==="Paused"?"RESUME":"PAUSE"}</button>
+          <button class="danger" onclick="killProcess(${p.pid})">KILL</button>`}
+        </td>
+      </tr>`;
+    }).join("")
+    :'<tr><td colspan="5" class="muted">No processes created.</td></tr>';
+
+  const queue=readyProcesses();
+  $("readyQueue").innerHTML=queue.length
+    ?queue.map(p=>`<span class="queue-item">PID ${p.pid} · ${esc(p.name)} · ${p.remaining}</span>`).join("")
+    :"Queue empty";
+
+  $("cpuCurrent").textContent=current
+    ?`PID ${current.pid} — ${current.name}`
+    :"CPU IDLE";
+
+  $("cpuProgress").style.width=current
+    ?((current.burst-current.remaining)/current.burst*100)+"%"
+    :"0%";
+
+  $("cpuInfo").textContent=current
+    ?`Remaining: ${current.remaining} / ${current.burst} ticks`
+    :`CPU clock: ${clock} | Completed: ${completed}`;
+}
+
+function terminal(message,type="info") {
+  const el=document.createElement("div");
+  el.className=type;
+  el.textContent=message;
+  $("terminal").appendChild(el);
+  $("terminal").scrollTop=$("terminal").scrollHeight;
+}
+
+function commandRun() {
+  const raw=$("command").value.trim();
+  if(!raw)return;
+  $("command").value="";
+  terminal("> "+raw,"info");
+
+  const [cmd,...args]=raw.split(/\s+/);
+
+  try {
+    switch(cmd.toLowerCase()) {
+      case "help":
+        terminal("COMMANDS: help | ps | mem | run NAME TICKS | pause PID | resume PID | kill PID | tick | start | stop | clear | status");
+        break;
+      case "ps":
+        processes.forEach(p=>terminal(`PID ${p.pid} | ${p.name} | ${p.state} | remaining ${p.remaining}`));
+        if(!processes.length)terminal("No processes.");
+        break;
+      case "mem":
+        terminal("Memory manager is scheduled for Version 2.");
+        terminal(`Process records: ${processes.length}`);
+        break;
+      case "run":
+        if(args.length<2)throw Error("Usage: run NAME TICKS");
+        createProcess(args.slice(0,-1).join(" "),Number(args.at(-1)));
+        terminal("Process created.","ok");
+        break;
+      case "pause":
+        if(!pauseProcess(args[0]))throw Error("Process not found or terminated.");
+        terminal("Process state changed.","ok");
+        break;
+      case "resume":{
+        const p=getProcess(args[0]);
+        if(!p||p.state!=="Paused")throw Error("Paused process not found.");
+        pauseProcess(p.pid);
+        terminal("Process resumed.","ok");
+        break;
+      }
+      case "kill":
+        if(!killProcess(args[0]))throw Error("Process not found or already terminated.");
+        terminal("Process terminated.","ok");
+        break;
+      case "tick":
+        stopCPU();tick();
+        break;
+      case "start":startCPU();break;
+      case "stop":stopCPU();terminal("CPU scheduler stopped.");break;
+      case "clear":$("terminal").innerHTML="Terminal cleared.";break;
+      case "status":
+        terminal(`Processes: ${processes.length} | Clock: ${clock} | CPU: ${current?current.name:"Idle"}`);
+        break;
+      default:throw Error("Unknown command. Type help.");
+    }
+  } catch(e) {
+    terminal("ERROR: "+e.message,"err");
+  }
+}
+
+$("create").onclick=()=>{
+  try {
+    createProcess($("processName").value,Number($("burst").value));
+    $("processName").value="";
+  } catch(e) {terminal("ERROR: "+e.message,"err");}
+};
+
+$("sample").onclick=()=>{
+  stopCPU();
+  if(processes.some(p=>p.state!=="Terminated")){
+    terminal("Terminate existing processes before loading samples.","err");
+    return;
+  }
+  [["Browser",5],["Editor",3],["Terminal",4],["Compiler",6]].forEach(([n,b])=>createProcess(n,b));
+  terminal("Four sample processes loaded.","ok");
+};
+
+$("reset").onclick=()=>{
+  stopCPU();
+  processes=[];
+  current=null;
+  clock=0;
+  completed=0;
+  nextPID=100;
+  events=[];
+  log("Kernel reset.");
+  $("terminal").innerHTML="";
+  terminal("Kernel reset complete.","ok");
+  render();
+};
+
+$("start").onclick=startCPU;
+$("step").onclick=()=>{
+  if(running)return;
+  tick();
+};
+$("pause").onclick=()=>{
+  stopCPU();
+  log("CPU scheduler paused.");
+  render();
+};
+$("execute").onclick=commandRun;
+$("command").addEventListener("keydown",e=>{
+  if(e.key==="Enter")commandRun();
+});
+
+render();
+</script>
+</body>
+</html>
