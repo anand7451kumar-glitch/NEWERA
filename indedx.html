@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEXFORGE — Binary Laboratory</title>
+<style>
+:root{--bg:#090d14;--panel:#111a27;--line:#26374b;--text:#e6edf7;--muted:#8191a6;--green:#63e4b6;--blue:#80b4ff;--red:#ff7185;--yellow:#f0ca72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:66px;padding:0 5%;display:flex;justify-content:space-between;align-items:center;background:#0c131e;border-bottom:1px solid var(--line)}
+.logo{font-size:19px;font-weight:900;letter-spacing:3px}.logo span{color:var(--green)}
+.status{font-size:10px;color:var(--green);letter-spacing:1px}
+main{max-width:1300px;margin:28px auto;padding:0 20px}
+h1{font-size:27px;margin:0}.sub{color:var(--muted);margin:5px 0 23px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+button,.filebtn{padding:9px 13px;border:1px solid var(--line);border-radius:6px;background:#1a293a;color:var(--text);cursor:pointer;font:inherit}
+button:hover,.filebtn:hover{border-color:var(--green);color:var(--green)}
+button.primary{background:var(--green);color:#07140f;border-color:var(--green);font-weight:800}
+button.danger{color:var(--red)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input{background:#0b121d;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:6px;min-width:0}
+.filebtn input{display:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:13px}
+.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.metric{padding:13px}.metric strong{font-size:22px;color:var(--green);display:block}.metric small{font-size:10px;color:var(--muted);letter-spacing:1px}
+.panel{margin-bottom:13px;overflow:hidden}
+.head{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.head small{color:var(--muted);font-weight:400}
+.content{padding:14px}
+.hex-wrap{overflow:auto;max-height:480px}
+.hex-table{width:100%;border-collapse:collapse;font:12px/1.8 ui-monospace,SFMono-Regular,monospace;white-space:nowrap}
+.hex-table td{padding:2px 5px;text-align:center}
+.hex-table tr:hover{background:#1a2839}
+.offset{color:var(--muted);text-align:left!important;padding-right:14px!important}
+.hex{color:var(--blue);cursor:pointer;border-radius:3px}
+.hex.selected{background:#235442;color:white}
+.hex.changed{color:var(--yellow)}
+.ascii{color:#b8c7d8;border-left:1px solid var(--line);padding-left:12px!important;text-align:left!important}
+input.search{width:100%;max-width:350px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.info{color:var(--muted);line-height:1.7}
+.finding{padding:9px 0;border-bottom:1px solid var(--line)}
+.finding strong{color:var(--green)}
+.signature{color:var(--blue);font-family:monospace}
+.terminal{font:12px/1.8 monospace;color:var(--green);white-space:pre-wrap;overflow-wrap:anywhere}
+footer{text-align:center;color:#566579;padding:24px;font-size:10px}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,1fr)}main{padding:0 12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">HEX<span>FORGE</span></div>
+ <div class="status">● BINARY ENGINE READY</div>
+</header>
+<main>
+<h1>Binary File Laboratory</h1>
+<div class="sub">Inspect raw bytes. Understand file structures. Modify binary data.</div>
+
+<div class="toolbar">
+ <label class="filebtn">OPEN FILE <input type="file" id="file"></label>
+ <button id="sample">LOAD SAMPLE</button>
+ <button class="primary" id="export">EXPORT FILE</button>
+ <button id="undo">UNDO</button>
+ <button id="redo">REDO</button>
+ <button class="danger" id="reset">RESET</button>
+</div>
+
+<div class="grid">
+ <div class="metric"><strong id="size">0 B</strong><small>FILE SIZE</small></div>
+ <div class="metric"><strong id="type">UNKNOWN</strong><small>FILE SIGNATURE</small></div>
+ <div class="metric"><strong id="entropy">0.00</strong><small>SHANNON ENTROPY</small></div>
+ <div class="metric"><strong id="changed">0</strong><small>MODIFIED BYTES</small></div>
+</div>
+
+<section class="panel">
+ <div class="head"><span>01 / BYTE INSPECTOR</span><small>16 BYTES PER ROW</small></div>
+ <div class="content">
+  <div class="info" id="fileName">No file loaded. Open a file or load the sample.</div>
+  <br>
+  <div class="row">
+   <input class="search" id="search" placeholder="Search hex bytes, e.g. 50 4E 47">
+   <button id="find">FIND BYTES</button>
+   <button id="next">NEXT MATCH</button>
+  </div>
+  <p class="info">Select a byte to edit it. Values must be hexadecimal (00–FF).</p>
+  <div class="hex-wrap">
+   <table class="hex-table">
+    <tbody id="hexBody"><tr><td class="info">No data loaded.</td></tr></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="head"><span>02 / BYTE EDITOR</span><small>DIRECT MODIFICATION</small></div>
+ <div class="content">
+  <div class="row">
+   <input id="offset" placeholder="Byte offset (e.g. 0)" style="width:150px">
+   <input id="value" placeholder="Hex value (e.g. FF)" style="width:130px">
+   <button class="primary" id="edit">WRITE BYTE</button>
+  </div>
+  <p class="info" id="selection">No byte selected.</p>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="head"><span>03 / FILE ANALYSIS</span><small>STRUCTURE DETECTION</small></div>
+ <div class="content" id="analysis">Waiting for file...</div>
+</section>
+
+<section class="panel">
+ <div class="head"><span>04 / ENGINE LOG</span><small>ACTIVITY</small></div>
+ <div class="content terminal" id="log">HEXFORGE engine initialized.</div>
+</section>
+</main>
+<footer>HEXFORGE // LOCAL BINARY ANALYSIS // NO UPLOADS</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let data=new Uint8Array();
+let original=new Uint8Array();
+let name="sample.bin";
+let selected=-1;
+let matches=[];
+let matchIndex=0;
+let undoStack=[];
+let redoStack=[];
+
+function log(s){
+ $("log").textContent+="\n> "+s;
+ $("log").scrollTop=$("log").scrollHeight;
+}
+function hex(n){return n.toString(16).padStart(2,"0").toUpperCase()}
+function formatSize(n){
+ if(n<1024)return n+" B";
+ if(n<1048576)return (n/1024).toFixed(2)+" KB";
+ return (n/1048576).toFixed(2)+" MB";
+}
+function signature(d){
+ const starts=(...a)=>a.every((v,i)=>d[i]===v);
+ if(starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a))return "PNG";
+ if(starts(0xff,0xd8,0xff))return "JPEG";
+ if(starts(0x25,0x50,0x44,0x46))return "PDF";
+ if(starts(0x50,0x4b,0x03,0x04)||starts(0x50,0x4b,0x05,0x06))return "ZIP";
+ if(starts(0x47,0x49,0x46,0x38))return "GIF";
+ if(starts(0x52,0x49,0x46,0x46))return "RIFF";
+ if(starts(0x7f,0x45,0x4c,0x46))return "ELF";
+ if(starts(0x4d,0x5a))return "EXE/DOS";
+ return "UNKNOWN";
+}
+function entropy(d){
+ if(!d.length)return 0;
+ const counts=new Uint32Array(256);
+ for(const b of d)counts[b]++;
+ let h=0;
+ for(const n of counts)if(n){
+  const p=n/d.length;
+  h-=p*Math.log2(p);
+ }
+ return h;
+}
+function changedCount(){
+ if(data.length!==original.length)return data.length;
+ let count=0;
+ for(let i=0;i<data.length;i++)if(data[i]!==original[i])count++;
+ return count;
+}
+function snapshot(){
+ undoStack.push(data.slice());
+ if(undoStack.length>30)undoStack.shift();
+ redoStack=[];
+ updateButtons();
+}
+function updateButtons(){
+ $("undo").disabled=!undoStack.length;
+ $("redo").disabled=!redoStack.length;
+}
+function render(){
+ $("size").textContent=formatSize(data.length);
+ $("type").textContent=signature(data);
+ $("entropy").textContent=entropy(data).toFixed(3);
+ $("changed").textContent=changedCount();
+ $("fileName").textContent=name+" · "+data.length.toLocaleString()+" bytes";
+ const body=$("hexBody");
+ let html="";
+ for(let start=0;start<data.length;start+=16){
+  const end=Math.min(start+16,data.length);
+  let ascii="";
+  let row=`<tr><td class="offset">${start.toString(16).padStart(8,"0").toUpperCase()}</td>`;
+  for(let i=start;i<start+16;i++){
+   if(i<end){
+    const ch=data[i]>=32&&data[i]<=126?String.fromCharCode(data[i]):".";
+    ascii+=ch;
+    const changed=original[i]!==data[i]?"changed":"";
+    const selectedClass=i===selected?"selected":"";
+    row+=`<td class="hex ${changed} ${selectedClass}" data-pos="${i}">${hex(data[i])}</td>`;
+   }else{
+    ascii+=" ";
+    row+="<td></td>";
+   }
+  }
+  row+=`<td class="ascii">${ascii.replace(/ /g,"&nbsp;")}</td></tr>`;
+  html+=row;
+ }
+ body.innerHTML=html||'<tr><td class="info">Empty file.</td></tr>';
+ body.querySelectorAll("[data-pos]").forEach(el=>{
+  el.addEventListener("click",()=>selectByte(Number(el.dataset.pos)));
+ });
+ updateButtons();
+ analyze();
+}
+function selectByte(i){
+ selected=i;
+ $("offset").value=i;
+ $("value").value=hex(data[i]);
+ $("selection").textContent=`Selected offset 0x${i.toString(16).toUpperCase()} (${i}) · Current value: ${hex(data[i])}`;
+ render();
+}
+function analyze(){
+ const d=data;
+ const printable=[...d].filter(b=>b>=32&&b<=126).length;
+ const findings=[
+  ["Detected format",signature(d)],
+  ["Byte length",d.length.toLocaleString()],
+  ["Printable ASCII",d.length?(printable/d.length*100).toFixed(1)+"%":"0%"],
+  ["Shannon entropy",entropy(d).toFixed(4)+" bits per byte"],
+  ["Unique byte values",new Set(d).size+" / 256"],
+  ["Modified bytes",changedCount()]
+ ];
+ $("analysis").innerHTML=findings.map(([a,b])=>`<div class="finding">${a}: <strong>${b}</strong></div>`).join("");
+}
+function load(bytes,filename){
+ data=new Uint8Array(bytes);
+ original=data.slice();
+ name=filename;
+ selected=-1;
+ matches=[];
+ undoStack=[];
+ redoStack=[];
+ $("selection").textContent="No byte selected.";
+ $("search").value="";
+ render();
+ log("Loaded "+name+" ("+data.length+" bytes).");
+}
+$("file").onchange=async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ if(file.size>10*1024*1024){
+  alert("For this version, files are limited to 10 MB.");
+  return;
+ }
+ load(new Uint8Array(await file.arrayBuffer()),file.name);
+ e.target.value="";
+};
+$("sample").onclick=()=>{
+ const text="HEXFORGE BINARY SAMPLE\nThis is a sample file.\nMagic bytes: 50 4E 47\n";
+ load(new TextEncoder().encode(text),"sample.bin");
+};
+$("edit").onclick=()=>{
+ const i=Number($("offset").value);
+ const v=$("value").value.trim();
+ if(!Number.isInteger(i)||i<0||i>=data.length)return alert("Invalid byte offset.");
+ if(!/^[0-9a-fA-F]{2}$/.test(v))return alert("Enter exactly two hex digits.");
+ snapshot();
+ data[i]=parseInt(v,16);
+ selected=i;
+ log(`Modified byte at offset ${i}: ${hex(data[i])}.`);
+ render();
+ selectByte(i);
+};
+function search(){
+ const raw=$("search").value.trim();
+ if(!raw)return alert("Enter hex bytes to search.");
+ const parts=raw.split(/\s+/);
+ if(!parts.every(x=>/^[0-9a-fA-F]{2}$/.test(x)))return alert("Use pairs of hex digits, e.g. 50 4E 47.");
+ const pattern=parts.map(x=>parseInt(x,16));
+ matches=[];
+ for(let i=0;i<=data.length-pattern.length;i++){
+  if(pattern.every((v,j)=>data[i+j]===v))matches.push(i);
+ }
+ matchIndex=0;
+ log(`Search completed: ${matches.length} match(es).`);
+ if(matches.length)gotoMatch();
+ else alert("No matches found.");
+}
+function gotoMatch(){
+ const i=matches[matchIndex];
+ selectByte(i);
+ log(`Match ${matchIndex+1}/${matches.length} at offset ${i}.`);
+}
+$("find").onclick=search;
+$("next").onclick=()=>{
+ if(!matches.length)return alert("Search for bytes first.");
+ matchIndex=(matchIndex+1)%matches.length;
+ gotoMatch();
+};
+$("undo").onclick=()=>{
+ if(!undoStack.length)return;
+ redoStack.push(data.slice());
+ data=undoStack.pop();
+ selected=-1;
+ log("Undo performed.");
+ render();
+};
+$("redo").onclick=()=>{
+ if(!redoStack.length)return;
+ undoStack.push(data.slice());
+ data=redoStack.pop();
+ selected=-1;
+ log("Redo performed.");
+ render();
+};
+$("reset").onclick=()=>{
+ if(!confirm("Discard all edits and restore the original file?"))return;
+ data=original.slice();
+ undoStack=[];
+ redoStack=[];
+ selected=-1;
+ render();
+ log("Original bytes restored.");
+};
+$("export").onclick=()=>{
+ const blob=new Blob([data],{type:"application/octet-stream"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name.replace(/\.[^.]+$/,"")+"_modified.bin";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ log("Exported modified binary file.");
+};
+updateButtons();
+</script>
+</body>
+</html>
