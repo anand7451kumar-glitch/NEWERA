@@ -1,0 +1,25 @@
+BLACKBOX INVESTIGATION REPORT
+=============================================
+Events examined: 7
+Findings: 4
+
+INVESTIGATION TIMELINE
+---------------------------------------------
+[HIGH] 2026-12-26 09:04:00
+Repeated failed login attempts
+3 failed attempts from 192.168.1.50
+
+[CRITICAL] 2026-12-26 09:05:00
+Successful login after repeated failures
+Account: alex | IP: 192.168.1.50
+
+[HIGH] 2026-12-26 09:07:00
+Privilege change detected
+User: admin | Target: alex
+
+[CRITICAL] 2026-12-26 09:09:00
+Log deletion detected
+Actor: admin
+
+END OF REPORT
+Note: Findings are indicators, not proof of malicious activity.
