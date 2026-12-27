@@ -1,0 +1,34 @@
+{
+    "project": "ship_shape",
+    "scan_date": "2026-12-27T12:59:16.655503",
+    "files_checked": 1,
+    "status": "REVIEW REQUIRED",
+    "summary": {
+        "CRITICAL": 0,
+        "WARNING": 2,
+        "INFO": 1
+    },
+    "findings": [
+        {
+            "severity": "INFO",
+            "category": "Maintenance",
+            "file": "shipshape.py",
+            "line": 124,
+            "message": "Unfinished development note."
+        },
+        {
+            "severity": "WARNING",
+            "category": "Documentation",
+            "file": "README.md",
+            "line": null,
+            "message": "Project README is missing."
+        },
+        {
+            "severity": "WARNING",
+            "category": "Git",
+            "file": ".gitignore",
+            "line": null,
+            "message": "Git ignore rules are missing."
+        }
+    ]
+}
