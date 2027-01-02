@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBITAL — Mission Planner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070b14;color:#e9f0ff;font-family:Arial,sans-serif}
+header{padding:24px 5%;border-bottom:1px solid #263249;display:flex;justify-content:space-between}
+h1{letter-spacing:5px;margin:0}
+small,.muted{color:#8291aa}
+main{max-width:1200px;margin:30px auto;padding:0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#101827;border:1px solid #26344c;border-radius:14px;padding:22px}
+h2{font-size:17px;color:#a9c7ff}
+label{display:block;margin:20px 0 8px;color:#9cabc4}
+select,input{width:100%;padding:12px;background:#080e1b;color:white;border:1px solid #34435d;border-radius:8px}
+input[type=range]{padding:0;accent-color:#68d9c1}
+button{background:#68d9c1;color:#071511;border:0;border-radius:8px;padding:13px 20px;font-weight:bold;cursor:pointer;margin-top:18px}
+canvas{width:100%;height:auto;display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#0a1220;padding:15px;border-radius:9px}
+.stat strong{display:block;color:#68d9c1;font-size:20px;margin-top:8px}
+.report{white-space:pre-wrap;line-height:1.8;color:#a9c7ff}
+@media(max-width:750px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>ORBITAL<span style="color:#68d9c1">.</span></h1>
+<small>MISSION CONTROL / 001</small>
+</header>
+
+<main>
+<p class="muted">SPACECRAFT ORBIT DESIGN AND ANALYSIS</p>
+
+<div class="grid">
+<section class="card">
+<h2>MISSION CONFIGURATION</h2>
+
+<label>Celestial body</label>
+<select id="planet">
+<option value="398600.4418,6371">Earth</option>
+<option value="42828.375214,3389.5">Mars</option>
+<option value="4902.800066,1737.4">Moon</option>
+</select>
+
+<label>Orbital altitude: <span id="altLabel">400</span> km</label>
+<input id="altitude" type="range" min="100" max="30000" value="400">
+
+<label>Mission name</label>
+<input id="mission" value="EXPLORER-01">
+
+<button onclick="calculate()">ANALYSE ORBIT</button>
+</section>
+
+<section class="card">
+<h2>ORBITAL VISUALIZATION</h2>
+<canvas id="space" width="600" height="400"></canvas>
+<p class="muted">Conceptual 2D orbital view. Not to scale.</p>
+</section>
+
+<section class="card">
+<h2>FLIGHT TELEMETRY</h2>
+<div class="stats">
+<div class="stat">Orbital velocity<strong id="velocity">—</strong></div>
+<div class="stat">Orbital period<strong id="period">—</strong></div>
+<div class="stat">Escape velocity<strong id="escape">—</strong></div>
+<div class="stat">Orbital radius<strong id="radius">—</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>MISSION REPORT</h2>
+<div id="report" class="report">Awaiting mission configuration...</div>
+<button onclick="downloadReport()">EXPORT REPORT</button>
+</section>
+</div>
+</main>
+
+<script>
+const canvas=document.getElementById("space");
+const ctx=canvas.getContext("2d");
+
+function drawOrbit(planetRadius,orbitRadius){
+ctx.clearRect(0,0,600,400);
+
+const cx=300,cy=200;
+const scale=Math.min(130/planetRadius, 160/orbitRadius);
+const pr=planetRadius*scale;
+const r=orbitRadius*scale;
+
+ctx.strokeStyle="#263b58";
+ctx.lineWidth=2;
+ctx.setLineDash([5,8]);
+ctx.beginPath();
+ctx.ellipse(cx,cy,r,r*.52,0,0,Math.PI*2);
+ctx.stroke();
+ctx.setLineDash([]);
+
+const glow=ctx.createRadialGradient(cx,cy,pr*.2,cx,cy,pr*1.8);
+glow.addColorStop(0,"#4a9cff");
+glow.addColorStop(1,"#102b5a");
+ctx.fillStyle=glow;
+ctx.beginPath();
+ctx.arc(cx,cy,pr,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#68d9c1";
+ctx.beginPath();
+ctx.arc(cx+r,cy,7,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#dce8ff";
+ctx.font="13px Arial";
+ctx.fillText("SPACECRAFT",cx+r-48,cy-16);
+ctx.fillText("PLANET",cx-pr,cy+pr+20);
+}
+
+function calculate(){
+const [mu,planetRadius]=document.getElementById("planet").value.split(",").map(Number);
+const altitude=Number(document.getElementById("altitude").value);
+const r=planetRadius+altitude;
+const velocity=Math.sqrt(mu/r);
+const escape=Math.sqrt(2*mu/r);
+const period=2*Math.PI*Math.sqrt(Math.pow(r,3)/mu);
+const mission=document.getElementById("mission").value;
+
+document.getElementById("altLabel").textContent=altitude;
+document.getElementById("velocity").textContent=velocity.toFixed(3)+" km/s";
+document.getElementById("period").textContent=(period/60).toFixed(1)+" min";
+document.getElementById("escape").textContent=escape.toFixed(3)+" km/s";
+document.getElementById("radius").textContent=r.toFixed(1)+" km";
+
+drawOrbit(planetRadius,r);
+
+document.getElementById("report").textContent=
+`MISSION: ${mission}
+STATUS: ANALYSIS COMPLETE
+
+Altitude: ${altitude} km
+Orbital radius: ${r.toFixed(2)} km
+Circular velocity: ${velocity.toFixed(4)} km/s
+Escape velocity: ${escape.toFixed(4)} km/s
+Orbital period: ${(period/60).toFixed(2)} minutes
+
+MODEL: TWO-BODY IDEAL ORBIT
+PERTURBATIONS: NOT INCLUDED
+ATMOSPHERIC DRAG: NOT INCLUDED
+`;
+
+}
+
+function downloadReport(){
+const report=document.getElementById("report").textContent;
+const blob=new Blob([report],{type:"text/plain"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="orbital-mission-report.txt";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+document.getElementById("altitude").addEventListener("input",calculate);
+document.getElementById("planet").addEventListener("change",calculate);
+calculate();
+</script>
+</body>
+</html>
